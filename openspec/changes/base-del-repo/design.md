@@ -117,7 +117,9 @@ A diferencia de lint-staged, `pre-commit` no vuelve a agregar los archivos que e
 ## Risks / Trade-offs
 
 - [Python 3.15 salió hace poco y alguna dependencia con extensiones en C (asyncpg, argon2-cffi) podría no tener wheels para 3.15 en Windows] → Se verifica con `uv sync` en la tarea 2.2. Si falta alguna, se fija la última versión de Python que tenga todos los wheels y se anota acá y en el brief.
-- [Versiones muy nuevas pueden ser incompatibles entre sí] → Se verifica con `just check` antes de cerrar el cambio. Lo que se tenga que fijar se anota acá.
+- [Versiones muy nuevas pueden ser incompatibles entre sí] → Se verifica con `just check` antes de cerrar el cambio. Lo que se tenga que fijar se anota acá. Lo que pasó al aplicar:
+  - Todas las dependencias tienen wheels para Python 3.15 en Windows (asyncpg, argon2-cffi-bindings, greenlet, pydantic-core), así que no hizo falta bajar de versión.
+  - uv instaló SQLAlchemy 2.1, la versión vigente de la serie 2.x. Mantiene la API de la 2.0 que nombra el brief (estilo `select()`, `Mapped[...]`, async).
 - [GGA y `pre-commit` necesitan `gga`, `claude` y `uvx` en el PATH del proceso que commitea, y VS Code puede no tener el PATH actualizado después de instalar uv] → Reiniciar VS Code. El hook da un mensaje claro si no encuentra `gga`.
 - [Cada commit consume una llamada a Claude y tarda unos segundos] → La caché de GGA saltea los archivos ya aprobados, y el ciclo de TDD hace commits chicos.
 - [La CSP relajada de `/api/docs` depende de un CDN] → Solo afecta a la documentación, no a la API.

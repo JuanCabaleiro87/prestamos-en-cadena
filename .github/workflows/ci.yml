@@ -47,7 +47,8 @@ jobs:
       - uses: extractions/setup-just@v4
 
       # uv instala la versión de Python de backend/.python-version.
-      - uses: astral-sh/setup-uv@v10
+      # setup-uv no publica tags de versión mayor (v10): se fija la versión completa.
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
           cache-dependency-glob: backend/uv.lock

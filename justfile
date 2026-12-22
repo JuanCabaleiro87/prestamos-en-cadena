@@ -95,29 +95,47 @@ backend-check: backend-fmt-check backend-lint backend-typecheck backend-test
 
 # --- Frontend ------------------------------------------------------------
 
+# Instala las dependencias del frontend con el lockfile
 [group('frontend')]
+[working-directory: 'frontend']
 frontend-install:
-    @echo "frontend: sin configurar todavía"
+    pnpm install
 
+# Formatea el frontend con Prettier
 [group('frontend')]
+[working-directory: 'frontend']
 frontend-fmt:
-    @echo "frontend: sin configurar todavía"
+    pnpm format
 
+# Verifica el formato del frontend
 [group('frontend')]
+[working-directory: 'frontend']
 frontend-fmt-check:
-    @echo "frontend: sin configurar todavía"
+    pnpm format:check
 
+# Lint del frontend con ESLint
 [group('frontend')]
+[working-directory: 'frontend']
 frontend-lint:
-    @echo "frontend: sin configurar todavía"
+    pnpm lint
 
+# Chequea los tipos del frontend con tsc
 [group('frontend')]
+[working-directory: 'frontend']
 frontend-typecheck:
-    @echo "frontend: sin configurar todavía"
+    pnpm typecheck
 
+# Corre los tests del frontend (acepta argumentos de Vitest)
 [group('frontend')]
-frontend-test:
-    @echo "frontend: sin configurar todavía"
+[working-directory: 'frontend']
+frontend-test *args:
+    pnpm test {{args}}
+
+# Levanta la web en http://localhost:3000
+[group('frontend')]
+[working-directory: 'frontend']
+dev-frontend:
+    pnpm dev
 
 # Formato, lint, tipos y tests del frontend
 [group('frontend')]

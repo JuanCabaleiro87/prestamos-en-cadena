@@ -57,6 +57,9 @@ select = [
     "RUF",     # reglas propias de Ruff
 ]
 
+[tool.ruff.lint.isort]
+known-first-party = ["prestamos"]
+
 [tool.ruff.lint.mccabe]
 max-complexity = 10
 
@@ -65,7 +68,7 @@ max-complexity = 10
 "tests/**" = ["S101", "PLR2004"]
 
 [tool.pyright]
-include = ["src", "tests"]
+include = ["src", "tests", "migrations"]
 pythonVersion = "3.15"
 typeCheckingMode = "strict"
 venvPath = "."

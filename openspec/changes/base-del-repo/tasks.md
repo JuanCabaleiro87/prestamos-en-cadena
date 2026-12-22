@@ -16,7 +16,7 @@
 ## 3. Base de datos y configuración
 
 - [x] 3.1 Crear `docker-compose.yml` con la última imagen estable de PostgreSQL, el script de init que crea `prestamos_test` y `.env.example` (raíz y backend). Verificar con `just db-up` que existen `prestamos` y `prestamos_test`.
-- [ ] 3.2 Crear `Settings` con pydantic-settings, el engine async y la dependencia de sesión, e inicializar Alembic con la plantilla async leyendo la URL desde `Settings`. Verificar con `uv run alembic current` contra la base de desarrollo.
+- [x] 3.2 Crear `Settings` con pydantic-settings, el engine async y la dependencia de sesión, e inicializar Alembic con la plantilla async leyendo la URL desde `Settings`. Verificar con `uv run alembic current` contra la base de desarrollo.
 - [ ] 3.3 Crear `tests/conftest.py` con la app de tests sobre `DATABASE_URL_TEST`, que falla si la variable no está definida. Verificar que `git status` no muestra los `.env` creados a partir de los ejemplos.
 
 ## 4. Health check y protecciones de la API

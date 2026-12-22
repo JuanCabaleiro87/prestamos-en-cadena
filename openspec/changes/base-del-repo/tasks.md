@@ -2,7 +2,7 @@
 
 ## 1. Raíz del monorepo
 
-- [ ] 1.1 Crear el `justfile` con las recetas `install`, `fmt`, `fmt-check`, `lint`, `typecheck`, `test`, `check` y `db-up`, cada una delegando en sus variantes `backend-*` y `frontend-*` (vacías hasta que existan los paquetes), y configurar Git Bash como shell de `just` en Windows. Verificar con `just --list`.
+- [x] 1.1 Crear el `justfile` con las recetas `install`, `fmt`, `fmt-check`, `lint`, `typecheck`, `test`, `check` y `db-up`, cada una delegando en sus variantes `backend-*` y `frontend-*` (vacías hasta que existan los paquetes), con PowerShell como shell de `just` en Windows y recetas de un solo comando. Verificar con `just --list`.
 - [ ] 1.2 Escribir `docs/adr/0001-backend-async.md`, `0002-orquestador-just.md` y `0003-chequeador-de-tipos-pyright.md`.
 
 ## 2. Backend

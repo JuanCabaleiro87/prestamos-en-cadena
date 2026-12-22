@@ -1,0 +1,106 @@
+# Comandos del monorepo. `just --list` muestra todas las recetas.
+# Cada receta general corre en los dos paquetes y falla si falla cualquiera.
+#
+# Las recetas son comandos simples (sin `&&` ni `cd`), y la carpeta se elige
+# con [working-directory], para que funcionen igual en PowerShell (Windows)
+# y en sh (Linux, CI).
+
+set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
+
+# Lista las recetas
+[private]
+default:
+    @just --list
+
+# Instala las dependencias de los dos paquetes
+[group('general')]
+install: backend-install frontend-install
+
+# Formatea el código de los dos paquetes
+[group('general')]
+fmt: backend-fmt frontend-fmt
+
+# Verifica el formato sin modificar archivos
+[group('general')]
+fmt-check: backend-fmt-check frontend-fmt-check
+
+# Corre los linters
+[group('general')]
+lint: backend-lint frontend-lint
+
+# Chequea los tipos
+[group('general')]
+typecheck: backend-typecheck frontend-typecheck
+
+# Corre los tests
+[group('general')]
+test: backend-test frontend-test
+
+# Formato, lint, tipos y tests de los dos paquetes (lo mismo que la CI)
+[group('general')]
+check: backend-check frontend-check
+
+# Levanta PostgreSQL con Docker Compose y espera a que esté listo
+[group('general')]
+db-up:
+    docker compose up -d --wait
+
+# --- Backend -------------------------------------------------------------
+
+[group('backend')]
+backend-install:
+    @echo "backend: sin configurar todavía"
+
+[group('backend')]
+backend-fmt:
+    @echo "backend: sin configurar todavía"
+
+[group('backend')]
+backend-fmt-check:
+    @echo "backend: sin configurar todavía"
+
+[group('backend')]
+backend-lint:
+    @echo "backend: sin configurar todavía"
+
+[group('backend')]
+backend-typecheck:
+    @echo "backend: sin configurar todavía"
+
+[group('backend')]
+backend-test:
+    @echo "backend: sin configurar todavía"
+
+# Formato, lint, tipos y tests del backend
+[group('backend')]
+backend-check: backend-fmt-check backend-lint backend-typecheck backend-test
+
+# --- Frontend ------------------------------------------------------------
+
+[group('frontend')]
+frontend-install:
+    @echo "frontend: sin configurar todavía"
+
+[group('frontend')]
+frontend-fmt:
+    @echo "frontend: sin configurar todavía"
+
+[group('frontend')]
+frontend-fmt-check:
+    @echo "frontend: sin configurar todavía"
+
+[group('frontend')]
+frontend-lint:
+    @echo "frontend: sin configurar todavía"
+
+[group('frontend')]
+frontend-typecheck:
+    @echo "frontend: sin configurar todavía"
+
+[group('frontend')]
+frontend-test:
+    @echo "frontend: sin configurar todavía"
+
+# Formato, lint, tipos y tests del frontend
+[group('frontend')]
+frontend-check: frontend-fmt-check frontend-lint frontend-typecheck frontend-test

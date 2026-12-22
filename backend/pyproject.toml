@@ -30,3 +30,50 @@ dev = [
     "pytest-asyncio>=1.5.0",
     "ruff>=0.17.8",
 ]
+
+# --- Herramientas ----------------------------------------------------------
+
+[tool.ruff]
+line-length = 100
+target-version = "py315"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",  # pycodestyle
+    "F",       # pyflakes: imports y variables sin usar, nombres indefinidos
+    "I",       # orden de imports
+    "N",       # convenciones de nombres
+    "UP",      # sintaxis moderna de Python
+    "B",       # bugbear: errores comunes
+    "SIM",     # simplificaciones
+    "ASYNC",   # llamadas bloqueantes dentro de código async
+    "S",       # bandit: seguridad
+    "DTZ",     # fechas sin zona horaria
+    "T20",     # print
+    "ERA",     # código comentado
+    "C90",     # complejidad ciclomática
+    "PL",      # pylint
+    "RUF",     # reglas propias de Ruff
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.per-file-ignores]
+# En los tests se usa assert y se comparan valores literales.
+"tests/**" = ["S101", "PLR2004"]
+
+[tool.pyright]
+include = ["src", "tests"]
+pythonVersion = "3.15"
+typeCheckingMode = "strict"
+venvPath = "."
+venv = ".venv"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+addopts = ["--strict-markers", "--strict-config"]

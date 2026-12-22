@@ -47,29 +47,41 @@ db-up:
 
 # --- Backend -------------------------------------------------------------
 
+# Instala las dependencias del backend (y Python 3.15 si falta)
 [group('backend')]
+[working-directory: 'backend']
 backend-install:
-    @echo "backend: sin configurar todavía"
+    uv sync
 
+# Formatea el backend con Ruff
 [group('backend')]
+[working-directory: 'backend']
 backend-fmt:
-    @echo "backend: sin configurar todavía"
+    uv run ruff format .
 
+# Verifica el formato del backend
 [group('backend')]
+[working-directory: 'backend']
 backend-fmt-check:
-    @echo "backend: sin configurar todavía"
+    uv run ruff format --check .
 
+# Lint del backend con Ruff
 [group('backend')]
+[working-directory: 'backend']
 backend-lint:
-    @echo "backend: sin configurar todavía"
+    uv run ruff check .
 
+# Chequea los tipos del backend con pyright
 [group('backend')]
+[working-directory: 'backend']
 backend-typecheck:
-    @echo "backend: sin configurar todavía"
+    uv run pyright
 
+# Corre los tests del backend (acepta argumentos de pytest)
 [group('backend')]
-backend-test:
-    @echo "backend: sin configurar todavía"
+[working-directory: 'backend']
+backend-test *args:
+    uv run pytest {{args}}
 
 # Formato, lint, tipos y tests del backend
 [group('backend')]

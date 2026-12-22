@@ -10,6 +10,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from prestamos.adapters.http.health import router as health_router
+from prestamos.adapters.http.security_headers import SecurityHeadersMiddleware
 from prestamos.adapters.persistence.database import create_engine, create_session_factory
 from prestamos.config import Settings, get_settings
 
@@ -36,5 +37,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         docs_url=f"{API_PREFIX}/docs",
         redoc_url=None,
     )
+    app.add_middleware(SecurityHeadersMiddleware, docs_path=f"{API_PREFIX}/docs")
     app.include_router(health_router, prefix=API_PREFIX)
     return app

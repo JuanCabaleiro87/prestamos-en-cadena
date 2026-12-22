@@ -47,12 +47,12 @@
 
 ## 7. CI y protección de main
 
-- [ ] 7.1 Crear `.github/workflows/ci.yml` con los jobs de backend (con servicio Postgres) y frontend, que corren `just backend-check` y `just frontend-check`. Verificar con el PR de este cambio, que tiene que terminar en verde.
+- [x] 7.1 Crear `.github/workflows/ci.yml` con los jobs de backend (con servicio Postgres) y frontend, que corren `just backend-check` y `just frontend-check`. Verificar con el PR de este cambio, que tiene que terminar en verde.
 - [ ] 7.2 Configurar con `gh api` la protección de `main` (PR obligatorio, los dos checks obligatorios, conversaciones resueltas, sin force push) y deshabilitar el squash merge. Verificar que un `git push` directo a `main` es rechazado.
 
 ## 8. Documentación e integración
 
-- [ ] 8.1 Escribir el `README.md` en español (qué es, cómo se trabajó con OpenSpec, TDD y GGA, requisitos y cómo levantar todo) y `CLAUDE.md` con el brief importado, los comandos reales y la forma de trabajo. Verificar siguiendo el README desde un clon limpio: `just install`, `just db-up`, `just check`.
+- [x] 8.1 Escribir el `README.md` en español (qué es, cómo se trabajó con OpenSpec, TDD y GGA, requisitos y cómo levantar todo) y `CLAUDE.md` con el brief importado, los comandos reales y la forma de trabajo. Verificar siguiendo el README desde un clon limpio: `just install`, `just db-up`, `just check`.
 - [ ] 8.2 Correr `openspec validate base-del-repo --strict` y `just check`, y confirmar que pasan.
 
 ## Workflow follow-up

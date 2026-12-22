@@ -1,0 +1,49 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Brief del proyecto
+
+El brief es la fuente de verdad del proyecto (reglas de negocio RN-01 a RN-30, supuestos S-xx, alcance, stack y orden de los cambios). Se importa acá para tenerlo presente en cada sesión:
+
+@brief.md
+
+Si algo del código o de un pedido contradice el brief, avisar antes de seguir. Lo marcado como **[SUPUESTO]** se confirma con el usuario antes de especificarlo o implementarlo; cuando se decida, actualizar el brief.
+
+## Comandos
+
+Todo se corre desde la raíz con `just` (`just --list` muestra las recetas). Cada receta general corre en los dos paquetes; las variantes `backend-*` y `frontend-*` corren en uno.
+
+- `just install` (uv sync + pnpm install + hooks de pre-commit) · `just db-up` (PostgreSQL 19 en el puerto **5433**, bases `prestamos` y `prestamos_test`). Requiere `.env` y `backend/.env` copiados de sus `.env.example`.
+- `just check` (lo mismo que la CI) · `just test` · `just lint` · `just typecheck` · `just fmt` / `just fmt-check`
+- `just dev-backend` (API en el puerto 8000, Swagger en `/api/docs`) · `just dev-frontend` (web en el 3000)
+
+Un test puntual:
+
+- Backend: `just backend-test tests/integration/test_health.py` o `just backend-test -k health` (cualquier argumento de pytest).
+- Frontend: `just frontend-test src/app/page.test.tsx` o `just frontend-test -t "texto del it"`.
+
+Alembic (desde `backend/`): `uv run alembic revision --autogenerate -m "..."`, `uv run alembic upgrade head`. La URL sale de `DATABASE_URL` (ver `migrations/env.py`), nunca de `alembic.ini`.
+
+## Notas técnicas
+
+- **Recetas de `just`:** en Windows corren en PowerShell y en Linux en `sh`, así que cada línea es un comando simple (sin `&&`, `cd` ni `$VAR`) y la carpeta se elige con `[working-directory]`.
+- **Python 3.15:** el formateador escribe `except A, B:` sin paréntesis (PEP 758), y `@asynccontextmanager` se anota con `-> AsyncGenerator[T]`, no con `AsyncIterator` (pyright lo marca como deprecado).
+- **pyright strict:** un `# pyright: ignore[regla]` solo con la justificación en el mismo comentario o en el de arriba (lo exige GGA). Casos actuales: `Settings()` en `config.py` y `limiter.exempt` de slowapi.
+- **`create_app(settings)`** en `backend/src/prestamos/main.py` concentra toda la configuración global (prefijo `/api`, lifespan con el engine, middlewares, rate limiting). Uvicorn la usa con `--factory` y los tests la llaman con settings propios. Cada `add_middleware` envuelve a los anteriores: el último agregado es el más externo.
+- **Middlewares ASGI puros** (no `BaseHTTPMiddleware`): `SecurityHeadersMiddleware` (CSP estricta en la API y otra para `/api/docs`, que carga Swagger UI desde jsdelivr) y `RequestLoggingMiddleware` (evento `request` con método, ruta, código y duración; nunca headers ni cuerpos).
+- **Rate limiting:** el `Limiter` de slowapi se crea por app dentro de `create_app` (no es global), así los tests no comparten contadores. Los endpoints exentos se pasan a `install_rate_limiting(..., exempt=[...])`.
+- **Logging:** structlog, configurado en `prestamos/observability.py` (`LOG_FORMAT=console|json`). En los tests, `structlog.testing.capture_logs()` captura los eventos; por eso `cache_logger_on_first_use=False`.
+- **Tests del backend:** pytest con pytest-asyncio en modo `auto` (los `async def test_...` corren solos) y un solo event loop por sesión. Las fixtures `app` y `client` de `tests/conftest.py` crean una app nueva por test contra `DATABASE_URL_TEST` (el conftest falla si falta o si es igual a `DATABASE_URL`). `ASGITransport` no ejecuta el lifespan, así que `tests/http_client.py::running_client` lo corre a mano. Las dependencias se reemplazan con `app.dependency_overrides`. Todo warning es un error, salvo los listados (justificados) en `filterwarnings` de `pyproject.toml`.
+- **Arquitectura:** `tests/architecture/test_layers.py` verifica con `ast` que `domain` solo importe la stdlib y a sí mismo, y que `application` y `ports` no importen `adapters`.
+- **Hooks:** `pre-commit` (instalado como herramienta de uv) corre GGA, Ruff, ESLint y Prettier. Si un hook corrige archivos, el commit falla: revisar, `git add` y repetir. Si GGA rechaza un commit, corregir lo que marca; `SKIP=gga` solo con autorización explícita del usuario. Los scripts de `scripts/hooks/` usan `#!/usr/bin/env sh` (con `/bin/sh` pre-commit no los encuentra en Windows).
+- **Frontend:** igual que en Puntajes con criterio. MSW 3 usa `onUnhandledFrame` (no `onUnhandledRequest`). `frontend/AGENTS.md` lo escribe `next dev`: leer las guías de `node_modules/next/dist/docs/` antes de usar APIs de Next.
+
+## Forma de trabajo
+
+- **OpenSpec:** un cambio por vez, en el orden de la sección 5 del brief. No empezar a codear un cambio sin su especificación, y antes de cada spec repasar con el usuario las reglas involucradas y los supuestos pendientes.
+- **Ramas:** nunca commitear ni pushear a `main`. Cada cambio va en `cambio/<nombre-del-cambio>`, creada desde `main` antes de la propuesta, y termina en un PR a `main` (merge sin squash) que cierra su issue con `Closes #N`.
+- **Tablero:** cada cambio tiene su issue en el GitHub Project "Préstamos en cadena"; se mueve a "En curso" al empezar y a "Hecho" al mergear.
+- **TDD visible en el historial:** test que falla → código mínimo → refactor, en commits chicos que reflejen ese ciclo.
+- **ADRs** en `docs/adr/` para cada decisión de arquitectura importante.
+- **Identificadores en inglés**; textos de la interfaz, comentarios, docstrings y commits en español.

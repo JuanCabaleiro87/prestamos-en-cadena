@@ -1,0 +1,15 @@
+# Gentleman Guardian Angel: revisión de cada commit con IA.
+# https://github.com/Gentleman-Programming/gentleman-guardian-angel
+
+PROVIDER="claude"
+
+# Se revisa el código de los dos paquetes, tests incluidos (en TDD su calidad importa tanto como la del código).
+FILE_PATTERNS="*.py,*.ts,*.tsx"
+EXCLUDE_PATTERNS="*.d.ts,*.config.ts,*.config.mts,*/migrations/versions/*"
+
+# Reglas de revisión del proyecto.
+RULES_FILE="AGENTS.md"
+
+STRICT_MODE="true"
+TIMEOUT="300"
+PR_BASE_BRANCH="main"

@@ -43,7 +43,7 @@
 
 - [x] 6.1 Escribir `AGENTS.md` con las reglas de GGA confirmadas en la revisión de esta propuesta y `.gga` con proveedor Claude. Verificar con `gga config`.
 - [x] 6.2 Escribir `.pre-commit-config.yaml` (GGA, Ruff, ESLint y Prettier, con el mensaje si falta `gga`) y sumar `uvx pre-commit install` a `just install`. Verificar con un commit real que GGA corre y devuelve `STATUS: PASSED`.
-- [ ] 6.3 Verificar que un archivo con una violación evidente (por ejemplo, `datetime.now()` en `domain/`) hace que GGA rechace el commit, y descartar ese cambio.
+- [x] 6.3 Verificar que un archivo con una violación evidente (por ejemplo, `datetime.now()` en `domain/`) hace que GGA rechace el commit, y descartar ese cambio.
 
 ## 7. CI y protección de main
 

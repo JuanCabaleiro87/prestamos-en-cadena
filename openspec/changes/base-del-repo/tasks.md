@@ -48,7 +48,7 @@
 ## 7. CI y protección de main
 
 - [x] 7.1 Crear `.github/workflows/ci.yml` con los jobs de backend (con servicio Postgres) y frontend, que corren `just backend-check` y `just frontend-check`. Verificar con el PR de este cambio, que tiene que terminar en verde.
-- [ ] 7.2 Configurar con `gh api` la protección de `main` (PR obligatorio, los dos checks obligatorios, conversaciones resueltas, sin force push) y deshabilitar el squash merge. Verificar que un `git push` directo a `main` es rechazado.
+- [x] 7.2 Configurar con `gh api` la protección de `main` (PR obligatorio, los dos checks obligatorios, conversaciones resueltas, sin force push) y deshabilitar el squash merge. Verificar que un `git push` directo a `main` es rechazado.
 
 ## 8. Documentación e integración
 

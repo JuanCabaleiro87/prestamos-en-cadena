@@ -106,7 +106,7 @@ A diferencia de lint-staged, `pre-commit` no vuelve a agregar los archivos que e
 - **Backend: formato, lint, tipos y tests.** Con `astral-sh/setup-uv`, `extractions/setup-just` y un servicio `postgres` con la misma imagen del Compose. Corre `uv sync --locked` y `just backend-check`.
 - **Frontend: formato, lint, tipos y tests.** Con `pnpm/action-setup` y `actions/setup-node` (`node-version-file: frontend/.nvmrc`, con caché de pnpm). Corre `pnpm install --frozen-lockfile` y `just frontend-check`.
 
-**Protección de `main`.** Se configura con `gh api`: PR obligatorio, los dos checks de CI obligatorios, conversaciones resueltas, sin force push y con `enforce_admins`. En el repo se deshabilita el squash merge para conservar los commits de TDD. No se exigen aprobaciones de revisores, porque con un solo desarrollador bloquearía todos los merges.
+**Protección de `main`.** Se configura con `gh api`: PR obligatorio, los dos checks de CI obligatorios, conversaciones resueltas, sin force push y con `enforce_admins`. En el repo se deshabilita el squash merge para conservar los commits de TDD. No se exigen aprobaciones de revisores, porque con un solo desarrollador bloquearía todos los merges. (Al aplicar: GitHub no permite proteger ramas de repos privados en el plan gratuito, así que el repo pasó a ser público antes de lo previsto.)
 
 **ADRs.** En `docs/adr/`, con numeración de cuatro dígitos y formato corto (contexto, decisión, alternativas consideradas, consecuencias), en español:
 

@@ -1,0 +1,40 @@
+"""Punto de entrada de la API.
+
+`create_app()` arma la app con toda su configuración global. La usan Uvicorn
+(`uvicorn prestamos.main:create_app --factory`) y los tests, con settings propios.
+"""
+
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from prestamos.adapters.http.health import router as health_router
+from prestamos.adapters.persistence.database import create_engine, create_session_factory
+from prestamos.config import Settings, get_settings
+
+API_PREFIX = "/api"
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
+        # Lo que está antes del yield corre al arrancar; lo que está después, al apagar.
+        engine = create_engine(settings.database_url)
+        app.state.session_factory = create_session_factory(engine)
+        yield
+        await engine.dispose()
+
+    app = FastAPI(
+        title="Préstamos en cadena",
+        summary="Préstamos de objetos dentro de grupos, con cadena de custodia.",
+        version="0.1.0",
+        lifespan=lifespan,
+        openapi_url=f"{API_PREFIX}/openapi.json",
+        docs_url=f"{API_PREFIX}/docs",
+        redoc_url=None,
+    )
+    app.include_router(health_router, prefix=API_PREFIX)
+    return app

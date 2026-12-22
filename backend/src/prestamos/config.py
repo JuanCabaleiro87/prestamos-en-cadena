@@ -1,9 +1,10 @@
 """Configuración de la app, leída de variables de entorno y de `backend/.env`."""
 
 from functools import lru_cache
-from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from prestamos.observability import LogFormat, LogLevel
 
 
 class Settings(BaseSettings):
@@ -18,8 +19,8 @@ class Settings(BaseSettings):
     database_url: str
     database_url_test: str | None = None
     rate_limit_default: str = "100/minute"
-    log_format: Literal["console", "json"] = "console"
-    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    log_format: LogFormat = "console"
+    log_level: LogLevel = "INFO"
 
 
 @lru_cache

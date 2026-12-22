@@ -28,7 +28,7 @@
 - [x] 4.5 TDD: escribir el test de rate limiting (app con límite `2/minute`, tercer request con 429, health exento) y verificar que falla.
 - [x] 4.6 Configurar slowapi con `RATE_LIMIT_DEFAULT` y verificar que pasa el test de 4.5.
 - [x] 4.7 TDD: escribir el test del log de request (evento con método, ruta, código y duración, sin cookies ni `Authorization`) y verificar que falla.
-- [ ] 4.8 Configurar structlog y el middleware de logging, y verificar que pasa el test de 4.7.
+- [x] 4.8 Configurar structlog y el middleware de logging, y verificar que pasa el test de 4.7.
 - [ ] 4.9 Escribir el test de `/api/openapi.json` (incluye `/api/health`), verificar `/api/docs` en el navegador con `just dev-backend` y agregar esa receta.
 
 ## 5. Frontend

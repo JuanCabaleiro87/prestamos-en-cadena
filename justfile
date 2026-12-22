@@ -83,6 +83,12 @@ backend-typecheck:
 backend-test *args:
     uv run pytest {{args}}
 
+# Levanta la API en http://localhost:8000 con recarga automática (docs en /api/docs)
+[group('backend')]
+[working-directory: 'backend']
+dev-backend:
+    uv run uvicorn prestamos.main:create_app --factory --reload --port 8000
+
 # Formato, lint, tipos y tests del backend
 [group('backend')]
 backend-check: backend-fmt-check backend-lint backend-typecheck backend-test

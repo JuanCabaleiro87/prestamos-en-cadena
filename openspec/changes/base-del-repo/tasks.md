@@ -10,7 +10,7 @@
 - [x] 2.1 Crear el proyecto con `uv init --package backend` (paquete `prestamos`, layout `src/`), fijar Python 3.15 en `.python-version` y armar las carpetas `domain`, `application`, `ports`, `adapters/http` y `adapters/persistence`. Verificar con `uv run python -c "import prestamos"`.
 - [x] 2.2 Instalar las dependencias del stack (FastAPI, Uvicorn, SQLAlchemy con asyncio, asyncpg, Alembic, pydantic-settings, PyJWT, argon2-cffi, slowapi y structlog) y las de desarrollo (pytest, pytest-asyncio, httpx, Faker, factory_boy, Ruff y pyright). Verificar que `uv sync --locked` instala todo en Windows con Python 3.15; si falta algún wheel, aplicar el plan de riesgos del diseño.
 - [x] 2.3 Configurar Ruff (reglas del diseño) y pyright en modo strict en `pyproject.toml`, y agregar las recetas `backend-fmt`, `backend-fmt-check`, `backend-lint`, `backend-typecheck` y `backend-test`. Verificar que un error de tipos introducido a propósito hace fallar `just typecheck`.
-- [ ] 2.4 TDD: escribir el test de arquitectura de capas (`tests/architecture/`) con un caso que verifique que detecta un import prohibido, y verificar que falla.
+- [x] 2.4 TDD: escribir el test de arquitectura de capas (`tests/architecture/`) con un caso que verifique que detecta un import prohibido, y verificar que falla.
 - [ ] 2.5 Implementar el test de arquitectura y verificar que pasa sobre el código real.
 
 ## 3. Base de datos y configuración

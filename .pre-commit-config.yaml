@@ -1,0 +1,41 @@
+# Hooks de commit (https://pre-commit.com). Se instalan con `just install`.
+# Si un hook corrige archivos (Ruff, ESLint, Prettier), el commit falla: revisá los
+# cambios, hacé `git add` y volvé a commitear. Para omitir un hook: SKIP=<id> git commit ...
+minimum_pre_commit_version: "4.0.0"
+
+repos:
+  - repo: local
+    hooks:
+      # 1. Revisión con IA según AGENTS.md. GGA elige solo los archivos que le corresponden.
+      - id: gga
+        name: GGA (revisión con IA)
+        entry: scripts/hooks/gga.sh
+        language: unsupported_script
+        pass_filenames: false
+        always_run: true
+
+      # 2. Backend: Ruff del lockfile del backend, para usar la misma versión que la CI.
+      - id: ruff-check
+        name: Ruff (lint, backend)
+        entry: uv run --project backend ruff check --fix --force-exclude
+        language: unsupported
+        types_or: [python, pyi]
+        files: ^backend/
+      - id: ruff-format
+        name: Ruff (formato, backend)
+        entry: uv run --project backend ruff format --force-exclude
+        language: unsupported
+        types_or: [python, pyi]
+        files: ^backend/
+
+      # 3. Frontend: ESLint y Prettier dentro del paquete.
+      - id: eslint
+        name: ESLint (frontend)
+        entry: scripts/hooks/frontend.sh eslint
+        language: unsupported_script
+        files: ^frontend/.*\.(ts|tsx|mts|mjs)$
+      - id: prettier
+        name: Prettier (frontend)
+        entry: scripts/hooks/frontend.sh prettier
+        language: unsupported_script
+        files: ^frontend/

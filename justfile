@@ -12,9 +12,16 @@ set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
 default:
     @just --list
 
-# Instala las dependencias de los dos paquetes
+# Instala las dependencias de los dos paquetes y los hooks de commit
 [group('general')]
-install: backend-install frontend-install
+install: backend-install frontend-install hooks-install
+
+# Instala los hooks de commit (GGA, Ruff, ESLint y Prettier). pre-commit queda como
+# herramienta de uv, fuera de la caché, para que el hook no se rompa al limpiarla.
+[group('general')]
+hooks-install:
+    uv tool install pre-commit
+    uv tool run pre-commit install
 
 # Formatea el código de los dos paquetes
 [group('general')]

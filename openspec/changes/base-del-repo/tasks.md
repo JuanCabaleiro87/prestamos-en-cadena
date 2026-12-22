@@ -53,7 +53,7 @@
 ## 8. Documentación e integración
 
 - [x] 8.1 Escribir el `README.md` en español (qué es, cómo se trabajó con OpenSpec, TDD y GGA, requisitos y cómo levantar todo) y `CLAUDE.md` con el brief importado, los comandos reales y la forma de trabajo. Verificar siguiendo el README desde un clon limpio: `just install`, `just db-up`, `just check`.
-- [ ] 8.2 Correr `openspec validate base-del-repo --strict` y `just check`, y confirmar que pasan.
+- [x] 8.2 Correr `openspec validate base-del-repo --strict` y `just check`, y confirmar que pasan.
 
 ## Workflow follow-up
 

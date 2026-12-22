@@ -37,7 +37,7 @@
 - [x] 5.2 Instalar TanStack Query, React Hook Form, `@hookform/resolvers`, zod, openapi-typescript, openapi-fetch, Vitest, Testing Library, jsdom, MSW y Playwright, e inicializar shadcn/ui sobre Base UI. Verificar que `pnpm build` sigue compilando.
 - [x] 5.3 Configurar Prettier, ESLint (con `sonarjs` y `eslint-config-prettier`) y Vitest con jsdom, y agregar las recetas `frontend-*` y `dev-frontend`. Verificar con `just frontend-lint`.
 - [x] 5.4 TDD: escribir el test de la página inicial (muestra "Préstamos en cadena") y verificar que falla.
-- [ ] 5.5 Implementar la página inicial y el provider de TanStack Query en el layout, y verificar que pasa el test de 5.4.
+- [x] 5.5 Implementar la página inicial y el provider de TanStack Query en el layout, y verificar que pasa el test de 5.4.
 
 ## 6. Hooks de commit con GGA
 

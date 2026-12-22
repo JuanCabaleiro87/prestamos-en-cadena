@@ -80,3 +80,9 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "session"
 asyncio_default_test_loop_scope = "session"
 addopts = ["--strict-markers", "--strict-config"]
+# Todo warning es un error, salvo los conocidos de dependencias, cada uno justificado.
+filterwarnings = [
+    "error",
+    # slowapi usa asyncio.iscoroutinefunction, que se elimina en Python 3.16 (ver design.md).
+    "ignore:'asyncio.iscoroutinefunction' is deprecated:DeprecationWarning:slowapi",
+]

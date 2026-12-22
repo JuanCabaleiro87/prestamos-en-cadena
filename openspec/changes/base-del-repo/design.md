@@ -123,5 +123,6 @@ A diferencia de lint-staged, `pre-commit` no vuelve a agregar los archivos que e
 - [GGA y `pre-commit` necesitan `gga`, `claude` y `uvx` en el PATH del proceso que commitea, y VS Code puede no tener el PATH actualizado después de instalar uv] → Reiniciar VS Code. El hook da un mensaje claro si no encuentra `gga`.
 - [Cada commit consume una llamada a Claude y tarda unos segundos] → La caché de GGA saltea los archivos ya aprobados, y el ciclo de TDD hace commits chicos.
 - [La CSP relajada de `/api/docs` depende de un CDN] → Solo afecta a la documentación, no a la API.
+- [slowapi tiene poco mantenimiento: la 0.1.10 usa `asyncio.iscoroutinefunction`, que se elimina en Python 3.16] → En 3.15 solo emite un `DeprecationWarning`, silenciado de forma puntual en la config de pytest (donde todo otro warning es un error). Si al pasar a 3.16 no hay una versión corregida, se reemplaza por un middleware propio sobre la librería `limits`, que es la que slowapi usa por dentro.
 - [El rate limiting en memoria no se comparte entre instancias] → Alcanza para el MVP, que corre una sola instancia. Si hiciera falta, slowapi admite Redis.
 - [Las reglas de GGA son un borrador] → Quedan en `AGENTS.md`, versionadas. Ajustarlas invalida la caché de GGA, lo cual es lo deseado.

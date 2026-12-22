@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: "Backend: formato, lint, tipos y tests"
+    runs-on: ubuntu-latest
+
+    # Base efímera para los tests. Se recrea en cada corrida.
+    services:
+      postgres:
+        image: postgres:19-alpine
+        env:
+          POSTGRES_USER: prestamos
+          POSTGRES_PASSWORD: prestamos
+          POSTGRES_DB: prestamos_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U prestamos -d prestamos_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL_TEST: postgresql+asyncpg://prestamos:prestamos@localhost:5432/prestamos_test
+      # Settings exige DATABASE_URL, pero los tests nunca la usan (usan DATABASE_URL_TEST),
+      # y apunta a otra base para que el control del conftest no la confunda con la de tests.
+      DATABASE_URL: postgresql+asyncpg://prestamos:prestamos@localhost:5432/prestamos
+      LOG_FORMAT: json
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: extractions/setup-just@v4
+
+      # uv instala la versión de Python de backend/.python-version.
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Instalar dependencias
+        working-directory: backend
+        run: uv sync --locked
+
+      - name: Formato, lint, tipos y tests
+        run: just backend-check
+
+  frontend:
+    name: "Frontend: formato, lint, tipos y tests"
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: extractions/setup-just@v4
+
+      # Toma la versión de pnpm del campo packageManager.
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: frontend/package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Instalar dependencias
+        working-directory: frontend
+        run: pnpm install --frozen-lockfile
+
+      - name: Formato, lint, tipos y tests
+        run: just frontend-check

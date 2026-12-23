@@ -9,8 +9,8 @@ from uuid import UUID
 from fastapi import APIRouter, Response, status
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
-from prestamos.adapters.http.dependencies import Auth, CurrentUser
-from prestamos.adapters.http.session_cookie import set_session_cookie
+from prestamos.adapters.http.dependencies import AppSettings, Auth, CurrentUser
+from prestamos.adapters.http.session_cookie import clear_session_cookie, set_session_cookie
 from prestamos.application.auth import authenticate, open_session, register_user
 from prestamos.domain.users import (
     PASSWORD_MAX_LENGTH,
@@ -91,6 +91,16 @@ async def login(body: LoginRequest, response: Response, auth: Auth) -> UserRespo
     token = open_session(user, tokens=auth.tokens, clock=auth.clock)
     set_session_cookie(response, token, secure=auth.settings.session_cookie_secure)
     return UserResponse.from_user(user)
+
+
+@public_router.post(
+    "/logout",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Cerrar sesión",
+    description="Borra la cookie de sesión. Es público: con la sesión vencida también sirve.",
+)
+async def logout(response: Response, settings: AppSettings) -> None:
+    clear_session_cookie(response, secure=settings.session_cookie_secure)
 
 
 @router.get("/me", summary="Usuario con la sesión iniciada")

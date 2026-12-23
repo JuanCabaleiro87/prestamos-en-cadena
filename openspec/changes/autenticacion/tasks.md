@@ -12,7 +12,7 @@
 - [x] 2.2 Crear los puertos (`UserRepository`, `PasswordHasher`, `SessionTokens` y `Clock`) y los fakes en memoria de `tests/fakes.py`. Verificar con pyright que cada fake cumple su puerto y que `tests/architecture` sigue en verde.
 - [x] 2.3 TDD: tests de `register_user` con fakes (crea la cuenta con el usuario en minúsculas y el hash, `UsernameTakenError` si ya existe, la contraseña nunca queda en el `User`) en rojo, y el caso de uso en verde.
 - [x] 2.4 TDD: tests de `authenticate` (credenciales correctas; usuario inexistente y contraseña incorrecta dan el mismo `InvalidCredentialsError`; con usuario inexistente igual se verifica contra el hash de relleno) en rojo, y el caso de uso en verde.
-- [ ] 2.5 TDD: tests de `get_current_user` (token válido devuelve el usuario; vencido, alterado o de una cuenta borrada devuelve `None`) en rojo, y el caso de uso en verde.
+- [x] 2.5 TDD: tests de `get_current_user` (token válido devuelve el usuario; vencido, alterado o de una cuenta borrada devuelve `None`) en rojo, y el caso de uso en verde.
 
 ## 3. Adaptadores de seguridad y persistencia
 

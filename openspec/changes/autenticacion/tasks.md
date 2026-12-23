@@ -47,7 +47,7 @@
 
 ## 7. CI e integración
 
-- [ ] 7.1 Agregar a la CI los pasos que regeneran `openapi.json` (job del backend) y `schema.d.ts` (job del frontend) y fallan con `git diff --exit-code`. Verificar en el PR que la CI termina en verde, y que se pone en rojo con un endpoint cambiado sin regenerar.
+- [x] 7.1 Agregar a la CI los pasos que regeneran `openapi.json` (job del backend) y `schema.d.ts` (job del frontend) y fallan con `git diff --exit-code`. Verificar en el PR que la CI termina en verde, y que se pone en rojo con un endpoint cambiado sin regenerar.
 - [ ] 7.2 Probar a mano el flujo completo con los dos servidores y la base: abrir `/` sin sesión (redirige), registrarse, salir, ingresar con `next`, entrar a `/ingresar` con sesión (redirige) y el sexto login fallido (429). Revisar que el backend vea la IP del cliente y no la de Next.
 - [ ] 7.3 Actualizar `CLAUDE.md` (`api-generate`, cómo marcar una ruta pública, `CurrentUser`, fixtures de base, reloj) y el `README.md`. Correr `openspec validate autenticacion --strict` y `just check`.
 

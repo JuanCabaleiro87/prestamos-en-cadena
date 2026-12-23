@@ -8,7 +8,6 @@ import asyncio
 from collections.abc import AsyncIterator
 from pathlib import Path
 
-import argon2
 import pytest
 from alembic import command
 from alembic.config import Config
@@ -19,15 +18,11 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from prestamos.adapters.http.dependencies import get_password_hasher
 from prestamos.adapters.persistence.database import create_engine
 from prestamos.adapters.persistence.models import Base
-from prestamos.adapters.security.passwords import Argon2PasswordHasher
 from prestamos.config import Settings
 from prestamos.main import create_app
+from tests.integration.auth_helpers import FAST_HASHER
 
 MIGRATIONS_DIR = Path(__file__).parents[2] / "migrations"
-
-# argon2 con parámetros mínimos: el real tarda decenas de milisegundos por registro, y
-# tiene sus propios tests unitarios.
-FAST_HASHER = Argon2PasswordHasher(argon2.PasswordHasher(time_cost=1, memory_cost=8, parallelism=1))
 
 
 def alembic_config(database_url: str) -> Config:

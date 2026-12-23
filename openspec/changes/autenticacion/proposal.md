@@ -29,7 +29,7 @@ Todo lo que viene después (grupos, objetos, préstamos) necesita saber quién h
 
 ## Impact
 
-- **Backend:** primer código de dominio (`domain/`), casos de uso (`application/`), puertos (`ports/`) y adaptadores de persistencia, seguridad y HTTP. Variables nuevas: `JWT_SECRET`, `SESSION_COOKIE_SECURE` y `AUTH_RATE_LIMIT`. Dependencia explícita de `limits` (ya instalada como dependencia de slowapi).
+- **Backend:** primer código de dominio (`domain/`), casos de uso (`application/`), puertos (`ports/`) y adaptadores de persistencia, seguridad y HTTP. Variables nuevas: `JWT_SECRET`, `SESSION_COOKIE_SECURE` y `AUTH_RATE_LIMIT`. `limits` reemplaza a slowapi para los límites de requests (ver design.md).
 - **Base de datos:** primera migración (`users`).
 - **Frontend:** `jose` como dependencia nueva, variables `API_URL` y `JWT_SECRET`, cliente generado en `src/api/`, `proxy.ts` y las pantallas nuevas.
 - **CI:** los tests del backend corren con las migraciones aplicadas, y se verifica que `backend/openapi.json` y el cliente generado estén al día.

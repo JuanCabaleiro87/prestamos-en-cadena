@@ -10,3 +10,7 @@ async def register(client: AsyncClient, username: str, password: str = PASSWORD)
     return await client.post(
         "/api/auth/register", json={"username": username, "password": password}
     )
+
+
+async def login(client: AsyncClient, username: str, password: str = PASSWORD) -> Response:
+    return await client.post("/api/auth/login", json={"username": username, "password": password})

@@ -42,7 +42,7 @@
 
 - [x] 6.1 TDD: tests de `resolveRedirect` (sin sesión a `/grupos` → `/ingresar?next=/grupos`, sin sesión a `/` → `/ingresar`, con sesión a `/ingresar` o `/registro` → `/`, el resto pasa) y de `safeNext` (`//ejemplo.com` y `https://...` → `/`) en rojo, y las funciones en verde. Después, `proxy.ts` con `jose` y `JWT_SECRET` en `frontend/.env.example`.
 - [x] 6.2 TDD: tests del formulario de registro con MSW (error de validación sin enviar, 409 en el campo usuario, 429 con su mensaje, éxito que redirige a `next`) en rojo, y la página `/registro` en verde.
-- [ ] 6.3 TDD: tests del formulario de ingreso con MSW (401 como error general, 429 con su mensaje, éxito que redirige a `next`, el enlace a registro conserva `next`) en rojo, y la página `/ingresar` en verde.
+- [x] 6.3 TDD: tests del formulario de ingreso con MSW (401 como error general, 429 con su mensaje, éxito que redirige a `next`, el enlace a registro conserva `next`) en rojo, y la página `/ingresar` en verde.
 - [ ] 6.4 TDD: tests del encabezado (muestra el usuario y "Salir"; "Salir" cierra la sesión y lleva a `/ingresar`) en rojo, y el encabezado en el layout en verde. Actualizar la página inicial y su test.
 
 ## 7. CI e integración

@@ -8,6 +8,7 @@ de poner `try/except` en cada router.
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 
 from prestamos.domain.errors import DomainError
 from prestamos.domain.users import (
@@ -16,6 +17,41 @@ from prestamos.domain.users import (
     InvalidUsernameError,
     UsernameTakenError,
 )
+
+
+class ErrorResponse(BaseModel):
+    """Error con un mensaje para mostrar, en español."""
+
+    detail: str
+
+
+class ValidationErrorItem(BaseModel):
+    """Un campo inválido: dónde está (como `["body", "username"]`), qué pasó y de qué tipo."""
+
+    loc: list[str | int]
+    msg: str
+    type: str
+
+
+class ValidationErrorResponse(BaseModel):
+    detail: list[ValidationErrorItem]
+
+
+def error_responses(descriptions: dict[int, str]) -> dict[int | str, dict[str, object]]:
+    """Documenta en el OpenAPI las respuestas de error de una ruta o de un router.
+
+    Recibe código → descripción. El 422 usa el modelo de validación; el resto, `ErrorResponse`.
+    """
+    return {
+        code: {
+            "model": ValidationErrorResponse
+            if code == status.HTTP_422_UNPROCESSABLE_CONTENT
+            else ErrorResponse,
+            "description": description,
+        }
+        for code, description in descriptions.items()
+    }
+
 
 STATUS_BY_ERROR: dict[type[DomainError], int] = {
     InvalidUsernameError: status.HTTP_422_UNPROCESSABLE_CONTENT,

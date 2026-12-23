@@ -30,7 +30,7 @@
 - [x] 4.5 TDD: test que recorre las rutas de la app y falla si una no exige sesión y no está en la lista de públicas, probado primero con una ruta abierta agregada solo en el test (rojo) y después con la app real (verde). Verificar que `/api/health` sigue respondiendo 200 sin sesión.
 - [x] 4.6 TDD: tests del límite de intentos (el sexto login en un minuto da 429; el registro tiene su propio contador; pasada la ventana se vuelve a aceptar) en rojo, y la dependencia `auth_rate_limit` sobre `limits` en verde.
 - [x] 4.7 TDD: test con `capture_logs()` de que ningún evento de registro o login contiene la contraseña, y de que se emiten los eventos `auth`, en rojo, y los eventos en verde.
-- [ ] 4.8 Documentar en el OpenAPI la cookie de sesión y las respuestas de error (401, 409, 422 y 429) de cada endpoint de autenticación. Verificar con un test sobre `/api/openapi.json` y a mano en `/api/docs`.
+- [x] 4.8 Documentar en el OpenAPI la cookie de sesión y las respuestas de error (401, 409, 422 y 429) de cada endpoint de autenticación. Verificar con un test sobre `/api/openapi.json` y a mano en `/api/docs`.
 - [ ] 4.9 Escribir `docs/adr/0004-composicion-con-depends.md`: cómo se conectan dominio, casos de uso, puertos y adaptadores con `Depends`, y por qué no se usa un contenedor de inyección de dependencias.
 
 ## 5. Cliente de la API

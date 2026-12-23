@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr
 from structlog.typing import FilteringBoundLogger
 
 from prestamos.adapters.http.dependencies import AppSettings, Auth, CurrentUser
+from prestamos.adapters.http.errors import error_responses
 from prestamos.adapters.http.rate_limit import login_rate_limit, register_rate_limit
 from prestamos.adapters.http.session_cookie import clear_session_cookie, set_session_cookie
 from prestamos.application.auth import authenticate, open_session, register_user
@@ -74,6 +75,12 @@ class UserResponse(BaseModel):
     status_code=status.HTTP_201_CREATED,
     summary="Crear una cuenta e iniciar sesión",
     dependencies=[Depends(register_rate_limit)],
+    responses=error_responses(
+        {
+            status.HTTP_409_CONFLICT: "El usuario ya existe (sin distinguir mayúsculas).",
+            status.HTTP_422_UNPROCESSABLE_CONTENT: "Usuario o contraseña con un formato inválido.",
+        }
+    ),
 )
 async def register(
     body: RegisterRequest,
@@ -93,7 +100,17 @@ async def register(
     return UserResponse.from_user(user)
 
 
-@public_router.post("/login", summary="Iniciar sesión", dependencies=[Depends(login_rate_limit)])
+@public_router.post(
+    "/login",
+    summary="Iniciar sesión",
+    dependencies=[Depends(login_rate_limit)],
+    responses=error_responses(
+        {
+            status.HTTP_401_UNAUTHORIZED: "Usuario o contraseña incorrectos.",
+            status.HTTP_422_UNPROCESSABLE_CONTENT: "Faltan datos o son demasiado largos.",
+        }
+    ),
+)
 async def login(body: LoginRequest, response: Response, auth: Auth) -> UserResponse:
     try:
         user = await authenticate(

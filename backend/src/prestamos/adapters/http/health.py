@@ -20,7 +20,7 @@ class HealthResponse(BaseModel):
 
 @router.get(
     "/health",
-    summary="Estado del servicio y de la base",
+    summary="Estado del servicio y de la base (cambiado sin regenerar)",
     responses={status.HTTP_503_SERVICE_UNAVAILABLE: {"model": HealthResponse}},
 )
 async def health(

@@ -36,7 +36,7 @@
 ## 5. Cliente de la API
 
 - [x] 5.1 Crear `prestamos.openapi_export`, las recetas `backend-openapi`, `frontend-api-generate` y `api-generate`, y el script `api:generate` del frontend. Versionar `backend/openapi.json` y `frontend/src/api/schema.d.ts`, y verificar que correr `just api-generate` dos veces no deja diferencias.
-- [ ] 5.2 Crear `src/api/client.ts` con `openapi-fetch` y el rewrite de `/api` en `next.config.ts`, con `API_URL` en `frontend/.env.example`. Verificar con el backend levantado que `GET /api/health` responde a través del puerto 3000.
+- [x] 5.2 Crear `src/api/client.ts` con `openapi-fetch` y el rewrite de `/api` en `next.config.ts`, con `API_URL` en `frontend/.env.example`. Verificar con el backend levantado que `GET /api/health` responde a través del puerto 3000.
 
 ## 6. Frontend
 

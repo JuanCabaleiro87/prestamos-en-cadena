@@ -42,6 +42,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         docs_url=f"{API_PREFIX}/docs",
         redoc_url=None,
     )
+    app.state.settings = settings
     install_rate_limiting(app, settings.rate_limit_default, exempt=[health])
     # Cada add_middleware envuelve a los anteriores: el último agregado es el más externo.
     app.add_middleware(SecurityHeadersMiddleware, docs_path=f"{API_PREFIX}/docs")

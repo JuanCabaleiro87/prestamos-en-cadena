@@ -14,7 +14,8 @@ from alembic.config import Config
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from prestamos.adapters.persistence.database import Base, create_engine
+from prestamos.adapters.persistence.database import create_engine
+from prestamos.adapters.persistence.models import Base
 from prestamos.config import Settings
 
 MIGRATIONS_DIR = Path(__file__).parents[2] / "migrations"

@@ -28,6 +28,8 @@ export default defineConfig([
     'next-env.d.ts',
     'playwright-report/**',
     'test-results/**',
+    // Lo genera `just api-generate` desde el OpenAPI del backend.
+    'src/api/schema.d.ts',
   ]),
   prettier,
 ]);

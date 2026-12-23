@@ -6,3 +6,5 @@ playwright-report/
 test-results/
 # Lo escribe y lo vuelve a agregar `next dev`.
 AGENTS.md
+# Lo genera `just api-generate` desde el OpenAPI del backend.
+src/api/schema.d.ts

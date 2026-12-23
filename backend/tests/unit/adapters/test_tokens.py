@@ -1,9 +1,12 @@
 """Tokens de sesión con JWT, con el vencimiento calculado según el reloj inyectado."""
 
+import base64
+import hashlib
+import hmac
+import json
 from datetime import timedelta
 from uuid import uuid7
 
-import jwt
 import pytest
 
 from prestamos.adapters.security.tokens import JwtSessionTokens
@@ -12,6 +15,24 @@ from tests.fakes import NOW
 
 SECRET = "un-secreto-de-prueba-de-32-caracteres"
 USER_ID = uuid7()
+FAR_FUTURE = 9_999_999_999
+
+
+def b64url(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+
+
+def encode_jwt(claims: dict[str, object], *, secret: str | None) -> str:
+    """Arma un JWT a mano: header y claims en base64, y la firma HMAC-SHA256 de los dos.
+
+    Con `secret=None` arma un token sin firma (`alg: none`).
+    """
+    header = {"alg": "HS256" if secret else "none", "typ": "JWT"}
+    signing_input = f"{b64url(json.dumps(header).encode())}.{b64url(json.dumps(claims).encode())}"
+    if secret is None:
+        return f"{signing_input}."
+    signature = hmac.new(secret.encode(), signing_input.encode(), hashlib.sha256).digest()
+    return f"{signing_input}.{b64url(signature)}"
 
 
 @pytest.fixture
@@ -37,9 +58,7 @@ def test_expires_after_the_session_duration(tokens: JwtSessionTokens) -> None:
 
 def test_rejects_a_tampered_token(tokens: JwtSessionTokens) -> None:
     header, _payload, signature = tokens.issue(USER_ID, NOW).split(".")
-    forged_payload = jwt.utils.base64url_encode(
-        f'{{"sub":"{uuid7()}","iat":0,"exp":9999999999}}'.encode()
-    ).decode()
+    forged_payload = b64url(json.dumps({"sub": str(uuid7()), "iat": 0, "exp": FAR_FUTURE}).encode())
 
     assert tokens.read(f"{header}.{forged_payload}.{signature}", NOW) is None
 
@@ -52,8 +71,7 @@ def test_rejects_a_token_signed_with_another_secret(tokens: JwtSessionTokens) ->
 
 def test_rejects_an_unsigned_token(tokens: JwtSessionTokens) -> None:
     """Un token con `alg: none` no tiene firma: aceptarlo dejaría a cualquiera ser otro usuario."""
-    claims = {"sub": str(USER_ID), "iat": 0, "exp": 9999999999}
-    unsigned = jwt.encode(claims, key="", algorithm="none")
+    unsigned = encode_jwt({"sub": str(USER_ID), "iat": 0, "exp": FAR_FUTURE}, secret=None)
 
     assert tokens.read(unsigned, NOW) is None
 
@@ -62,15 +80,22 @@ def test_rejects_an_unsigned_token(tokens: JwtSessionTokens) -> None:
     "claims",
     [
         {"sub": str(USER_ID), "iat": 0},
-        {"sub": "no-es-un-uuid", "iat": 0, "exp": 9999999999},
+        {"sub": "no-es-un-uuid", "iat": 0, "exp": FAR_FUTURE},
     ],
     ids=["sin-vencimiento", "sub-invalido"],
 )
 def test_rejects_tokens_with_invalid_claims(
     tokens: JwtSessionTokens, claims: dict[str, object]
 ) -> None:
-    assert tokens.read(jwt.encode(claims, SECRET, algorithm="HS256"), NOW) is None
+    assert tokens.read(encode_jwt(claims, secret=SECRET), NOW) is None
 
 
 def test_rejects_garbage(tokens: JwtSessionTokens) -> None:
     assert tokens.read("esto-no-es-un-jwt", NOW) is None
+
+
+def test_hand_made_token_with_valid_claims_is_accepted(tokens: JwtSessionTokens) -> None:
+    """Control del helper: si esto falla, los rechazos de arriba no prueban nada."""
+    token = encode_jwt({"sub": str(USER_ID), "iat": 0, "exp": FAR_FUTURE}, secret=SECRET)
+
+    assert tokens.read(token, NOW) == USER_ID

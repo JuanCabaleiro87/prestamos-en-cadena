@@ -6,8 +6,10 @@ y ponen la cookie. Las reglas viven en el dominio y en `application/auth.py`.
 
 from uuid import UUID
 
+import structlog
 from fastapi import APIRouter, Depends, Response, status
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
+from structlog.typing import FilteringBoundLogger
 
 from prestamos.adapters.http.dependencies import AppSettings, Auth, CurrentUser
 from prestamos.adapters.http.rate_limit import login_rate_limit, register_rate_limit
@@ -19,8 +21,13 @@ from prestamos.domain.users import (
     USERNAME_MAX_LENGTH,
     USERNAME_MIN_LENGTH,
     USERNAME_PATTERN,
+    InvalidCredentialsError,
     User,
 )
+
+# Eventos `auth` con la acción y el usuario. Nunca la contraseña: llega como SecretStr y
+# solo se abre para pasársela al caso de uso.
+logger: FilteringBoundLogger = structlog.get_logger()
 
 # Registro, login y logout no exigen sesión; el usuario actual sí.
 public_router = APIRouter(prefix="/auth", tags=["autenticación"])
@@ -87,11 +94,16 @@ async def register(
 
 @public_router.post("/login", summary="Iniciar sesión", dependencies=[Depends(login_rate_limit)])
 async def login(body: LoginRequest, response: Response, auth: Auth) -> UserResponse:
-    user = await authenticate(
-        body.username, body.password.get_secret_value(), users=auth.users, hasher=auth.hasher
-    )
+    try:
+        user = await authenticate(
+            body.username, body.password.get_secret_value(), users=auth.users, hasher=auth.hasher
+        )
+    except InvalidCredentialsError:
+        logger.info("auth", action="login_failed", username=body.username.lower())
+        raise
     token = open_session(user, tokens=auth.tokens, clock=auth.clock)
     set_session_cookie(response, token, secure=auth.settings.session_cookie_secure)
+    logger.info("auth", action="login_succeeded", username=user.username)
     return UserResponse.from_user(user)
 
 

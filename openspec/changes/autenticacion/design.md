@@ -70,11 +70,11 @@ El esquema HTTP de Pydantic usa las mismas constantes en sus `Field(...)`, así 
 **Sesión obligatoria por defecto.** `create_app` arma dos routers bajo `/api`:
 
 - `public`: salud, registro, login y logout.
-- `protected = APIRouter(dependencies=[Depends(get_current_user)])`: todo lo demás. En este cambio, `GET /auth/me`.
+- `protected = APIRouter(dependencies=[Depends(current_user)])`: todo lo demás. En este cambio, `GET /auth/me`.
 
-`get_current_user` lee la cookie `session` con `APIKeyCookie(name="session", auto_error=False)`. Así Swagger documenta el mecanismo de autenticación y muestra el candado en las rutas protegidas. Después valida el token con el reloj, carga el usuario de la base y responde 401 si algo falla. Los endpoints que necesitan el usuario piden `CurrentUser = Annotated[User, Depends(get_current_user)]`, y FastAPI reutiliza el resultado dentro del mismo request, sin una segunda consulta.
+`current_user` (la dependencia; el caso de uso es `get_current_user`) lee la cookie `session` con `APIKeyCookie(name="session", auto_error=False)`. Así Swagger documenta el mecanismo de autenticación y muestra el candado en las rutas protegidas. Después valida el token con el reloj, carga el usuario de la base y responde 401 si algo falla. Los endpoints que necesitan el usuario piden `CurrentUser = Annotated[User, Depends(current_user)]`, y FastAPI reutiliza el resultado dentro del mismo request, sin una segunda consulta.
 
-Un test de integración recorre `app.routes` y falla si alguna ruta de la API no tiene `get_current_user` entre sus dependencias y no está en la lista explícita de públicas. Las rutas de la documentación (`/api/docs`, `/api/openapi.json`) no son `APIRoute`, así que quedan fuera. Se descartan otras dos opciones:
+Un test de integración falla si alguna ruta de la API no exige sesión y no está en la lista explícita de públicas. Lee el OpenAPI de la app: FastAPI marca con `security` cada operación que depende del esquema de la cookie (que solo usa `current_user`), ya sea por su router o por el endpoint. (Decidido al aplicar: el plan era recorrer `app.routes`, pero desde FastAPI 0.168 los routers incluidos quedan anidados como `_IncludedRouter` y recorrerlos exige APIs privadas. Un test de control, con una ruta abierta agregada solo en el test, lo detectó: el primer intento pasaba sin revisar ninguna ruta.) La documentación (`/api/docs`, `/api/openapi.json`) no figura en el OpenAPI, y las rutas con `include_in_schema=False` tampoco: no hay ninguna. Se descartan otras dos opciones:
 
 - Una dependencia global con una marca `@public`: es menos explícita y más difícil de leer.
 - Proteger ruta por ruta: es fácil olvidarse una.

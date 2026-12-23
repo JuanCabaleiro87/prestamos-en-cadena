@@ -5,7 +5,7 @@ Al final del archivo, pyright verifica que de verdad lo cumplen.
 """
 
 from dataclasses import replace
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from prestamos.domain.sessions import SESSION_DURATION
@@ -13,6 +13,9 @@ from prestamos.domain.users import User, UsernameTakenError
 from prestamos.ports.clock import Clock
 from prestamos.ports.security import PasswordHasher, SessionTokens
 from prestamos.ports.users import UserRepository
+
+# Hora fija de los tests que no la avanzan.
+NOW = datetime(2026, 12, 23, 18, 30, tzinfo=UTC)
 
 
 class InMemoryUserRepository:

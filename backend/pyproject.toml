@@ -64,8 +64,9 @@ known-first-party = ["prestamos"]
 max-complexity = 10
 
 [tool.ruff.lint.per-file-ignores]
-# En los tests se usa assert y se comparan valores literales.
-"tests/**" = ["S101", "PLR2004"]
+# En los tests se usa assert, se comparan valores literales y se escriben contraseñas
+# de prueba a propósito.
+"tests/**" = ["S101", "PLR2004", "S105", "S106"]
 
 [tool.pyright]
 include = ["src", "tests", "migrations"]

@@ -1,3 +1,6 @@
+// @vitest-environment node
+// Corre en Node, como el proxy de Next. En jsdom, TextEncoder devuelve un Uint8Array de otro
+// realm y jose no lo reconoce como clave.
 import { SignJWT } from 'jose';
 import { hasValidSession } from './session';
 

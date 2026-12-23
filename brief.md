@@ -104,7 +104,7 @@ Una app para prestar cosas (libros, juegos, herramientas) dentro de **grupos de 
 
 ### 4.1 Estructura
 - Monorepo **políglota** con `backend/` y `frontend/`.
-- El frontend usa **pnpm**, el backend **uv**, y la orquestación de comandos en la raíz se hace con un `Makefile` o `justfile` (decisión en un ADR).
+- El frontend usa **pnpm**, el backend **uv**, y la orquestación de comandos en la raíz se hace con un `justfile` ([just](https://just.systems), decisión en un ADR).
 
 ### 4.2 Backend
 | Pieza | Elección |
@@ -120,7 +120,7 @@ Una app para prestar cosas (libros, juegos, herramientas) dentro de **grupos de 
 | Seguridad | Rate limiting (slowapi) y middleware de headers de seguridad |
 | Reloj | Inyectable con `Depends` y reemplazable en tests con `dependency_overrides` (lo usan el contador de días y los timestamps de la cadena) |
 | Tests | pytest (+ pytest-asyncio), httpx, Faker / factory_boy, y e2e contra una base real |
-| Calidad | Ruff (lint y formato) + mypy o pyright (decisión en un ADR) |
+| Calidad | Ruff (lint y formato) + pyright (decisión en un ADR) |
 | Observabilidad | Logging estructurado y endpoint de health check |
 
 ### 4.3 Arquitectura del backend
@@ -146,7 +146,7 @@ Una app para prestar cosas (libros, juegos, herramientas) dentro de **grupos de 
 - PostgreSQL.
 - Docker Compose para el entorno local, con bases separadas para desarrollo y tests.
 - CI con GitHub Actions: lint, tipos y tests de los dos lados, y verificación de que el cliente generado esté al día.
-- **Deploy** con demo online desde el primer cambio. **[SUPUESTO] S-14:** plataformas con plan gratuito, a definir en un ADR.
+- **Deploy:** fuera del MVP por ahora, igual que en Puntajes con criterio. Si más adelante hace falta una demo online, se decide la plataforma en un ADR (S-14 queda en suspenso).
 
 ---
 
@@ -161,7 +161,7 @@ Una app para prestar cosas (libros, juegos, herramientas) dentro de **grupos de 
 - **Desarrollo con Claude Code:** antes de cada spec se repasan con Juan las reglas involucradas y los supuestos pendientes. Nada marcado como supuesto se implementa sin confirmarlo.
 
 ### Orden de cambios (S-15, confirmado)
-0. **Base del repo:** estructura del monorepo, lint, hooks, CI, Docker, deploy inicial, health check y primeros ADRs.
+0. **Base del repo:** estructura del monorepo, lint, hooks, CI, Docker, health check y primeros ADRs.
 1. **Autenticación:** registro, login y sesión.
 2. **Grupos y membresías:** crear grupos, invitaciones, aceptar o rechazar, quitar miembros y salir.
 3. **Objetos:** ABM, categorías, asignación de grupo y `consultar`.

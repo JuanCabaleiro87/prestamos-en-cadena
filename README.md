@@ -36,7 +36,7 @@ Un test de arquitectura ([`tests/architecture/`](backend/tests/architecture/)) f
 
 | Parte          | Tecnologías                                                                                                                                                       |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Backend        | Python 3.15 con uv, FastAPI (async), SQLAlchemy 2 con asyncpg, Alembic, Pydantic v2, PyJWT, argon2, slowapi y structlog. Tests con pytest, pytest-asyncio y httpx. |
+| Backend        | Python 3.15 con uv, FastAPI (async), SQLAlchemy 2 con asyncpg, Alembic, Pydantic v2, PyJWT, argon2, limits y structlog. Tests con pytest, pytest-asyncio y httpx. |
 | Frontend       | Next.js 16 (App Router, React Compiler), Tailwind con shadcn/ui sobre Base UI, TanStack Query, React Hook Form con zod. Tests con Vitest, Testing Library y MSW.   |
 | Infraestructura | PostgreSQL 19 con Docker Compose, `just` para los comandos y GitHub Actions para la CI.                                                                          |
 | Calidad        | Ruff y pyright (modo strict) en el backend; ESLint con sonarjs y Prettier en el frontend; pre-commit con GGA.                                                     |

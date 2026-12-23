@@ -13,9 +13,8 @@ from prestamos.adapters.http.auth import public_router as auth_public_router
 from prestamos.adapters.http.auth import router as auth_router
 from prestamos.adapters.http.dependencies import current_user
 from prestamos.adapters.http.errors import install_error_handlers
-from prestamos.adapters.http.health import health
 from prestamos.adapters.http.health import router as health_router
-from prestamos.adapters.http.rate_limit import install_rate_limiting
+from prestamos.adapters.http.rate_limit import general_rate_limit, install_rate_limiter
 from prestamos.adapters.http.request_logging import RequestLoggingMiddleware
 from prestamos.adapters.http.security_headers import SecurityHeadersMiddleware
 from prestamos.adapters.persistence.database import create_engine, create_session_factory
@@ -35,6 +34,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # Lo que está antes del yield corre al arrancar; lo que está después, al apagar.
         engine = create_engine(settings.database_url)
         app.state.session_factory = create_session_factory(engine)
+        install_rate_limiter(app)
         yield
         await engine.dispose()
 
@@ -50,7 +50,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.password_hasher = Argon2PasswordHasher()
     install_error_handlers(app)
-    install_rate_limiting(app, settings.rate_limit_default, exempt=[health])
     # Cada add_middleware envuelve a los anteriores: el último agregado es el más externo.
     app.add_middleware(SecurityHeadersMiddleware, docs_path=f"{API_PREFIX}/docs")
     app.add_middleware(RequestLoggingMiddleware)
@@ -61,17 +60,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 def build_api_router() -> APIRouter:
     """Todas las rutas de la API.
 
-    Las públicas van en `public`. Todo lo demás va en `protected`, que exige sesión para
-    cada una de sus rutas: un router nuevo se incluye ahí, salvo que sea público a propósito.
+    - El health check va aparte, sin límite de requests, para que un monitor externo no
+      consuma el cupo.
+    - Todo lo demás pasa por el límite general (`limited`).
+    - Las rutas públicas van en `public`. Todo lo demás va en `protected`, que exige sesión
+      en cada una de sus rutas: un router nuevo se incluye ahí, salvo que sea público a
+      propósito.
     """
     public = APIRouter()
-    public.include_router(health_router)
     public.include_router(auth_public_router)
 
     protected = APIRouter(dependencies=[Depends(current_user)])
     protected.include_router(auth_router)
 
+    limited = APIRouter(dependencies=[Depends(general_rate_limit)])
+    limited.include_router(public)
+    limited.include_router(protected)
+
     api = APIRouter()
-    api.include_router(public)
-    api.include_router(protected)
+    api.include_router(health_router)
+    api.include_router(limited)
     return api

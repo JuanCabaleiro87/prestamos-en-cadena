@@ -94,14 +94,14 @@ Las respuestas usan `UserResponse` (`id` y `username`). El token nunca va en el 
 
 **Cookie.** Se llama `session` y va con `HttpOnly`, `SameSite=Lax`, `Path=/` y `Max-Age` de 7 días. Lleva `Secure` salvo que `SESSION_COOKIE_SECURE=false`: el valor por defecto es `true` y el `.env.example` lo pone en `false` para desarrollo. La duración (`SESSION_DURATION = timedelta(days=7)`) es una constante con nombre, compartida por el token y la cookie.
 
-**Límite de intentos con `limits`.** El limitador de slowapi se crea por app, y su decorador `@limiter.limit` necesita el limitador al importar el módulo. Por eso los límites de login y registro se implementan con una dependencia propia sobre `limits`, la librería que slowapi usa por dentro:
+**Límites de requests con `limits`, sin slowapi.** (Decidido al aplicar, con el usuario.) El middleware de slowapi busca el endpoint de cada request recorriendo `app.routes`. Desde FastAPI 0.168, los routers incluidos quedan anidados como `_IncludedRouter`, sin `endpoint`, así que slowapi no encontraba ninguno y el límite general del cambio 0 nunca se aplicó a las rutas de la API. El test de entonces usaba `/api/openapi.json`, una ruta de primer nivel, y no lo detectó. Se reemplaza slowapi por dependencias propias sobre `limits`, la librería que slowapi usa por dentro. Así también desaparece el `DeprecationWarning` que iba a romper en Python 3.16.
 
-- Un `MovingWindowRateLimiter` con almacenamiento en memoria, creado en `create_app` y guardado en `app.state`.
-- La dependencia `auth_rate_limit(name)` arma la clave con el nombre del endpoint y la IP, así login y registro tienen contadores separados.
-- Al superarse el límite, lanza la misma respuesta 429 que el límite general.
-- El valor sale de `AUTH_RATE_LIMIT` (por defecto `5/minute`). Los tests crean el limitador con un almacenamiento propio por app, y usan el reloj del almacenamiento o un límite bajo para no esperar un minuto.
+- Un `MovingWindowRateLimiter` async con almacenamiento en memoria, creado en el lifespan (la versión async de `limits` necesita el event loop andando) y guardado en `app.state`. Cada app de test tiene el suyo.
+- `rate_limit(name, limit_of)` arma una dependencia que cuenta los requests de cada IP bajo `name`, con el límite que saca de la configuración. Al superarlo responde 429 con el mismo mensaje de humor.
+- El límite general (`RATE_LIMIT_DEFAULT`) es una dependencia del router que agrupa toda la API salvo el health check, que queda afuera para que un monitor no consuma el cupo. La documentación tampoco tiene límite.
+- El login y el registro suman su propio límite (`AUTH_RATE_LIMIT`, por defecto `5/minute`), cada uno con su contador.
+- Los tests usan límites bajos en settings propios. Para la ventana que se renueva usan un límite por segundo, y esperan ese segundo.
 
-Si en Python 3.16 hay que reemplazar slowapi (ver el diseño del cambio 0), esta dependencia ya es la base del reemplazo.
 
 **Logs sin datos sensibles.** El evento `request` ya excluye cuerpos y headers. Se agrega un evento `auth` (registro, login exitoso y login fallido) con el usuario normalizado pero sin la contraseña. Un test con `capture_logs()` verifica que ningún evento contenga la contraseña usada.
 

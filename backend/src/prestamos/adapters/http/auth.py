@@ -6,10 +6,11 @@ y ponen la cookie. Las reglas viven en el dominio y en `application/auth.py`.
 
 from uuid import UUID
 
-from fastapi import APIRouter, Response, status
+from fastapi import APIRouter, Depends, Response, status
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
 from prestamos.adapters.http.dependencies import AppSettings, Auth, CurrentUser
+from prestamos.adapters.http.rate_limit import login_rate_limit, register_rate_limit
 from prestamos.adapters.http.session_cookie import clear_session_cookie, set_session_cookie
 from prestamos.application.auth import authenticate, open_session, register_user
 from prestamos.domain.users import (
@@ -65,6 +66,7 @@ class UserResponse(BaseModel):
     "/register",
     status_code=status.HTTP_201_CREATED,
     summary="Crear una cuenta e iniciar sesión",
+    dependencies=[Depends(register_rate_limit)],
 )
 async def register(
     body: RegisterRequest,
@@ -83,7 +85,7 @@ async def register(
     return UserResponse.from_user(user)
 
 
-@public_router.post("/login", summary="Iniciar sesión")
+@public_router.post("/login", summary="Iniciar sesión", dependencies=[Depends(login_rate_limit)])
 async def login(body: LoginRequest, response: Response, auth: Auth) -> UserResponse:
     user = await authenticate(
         body.username, body.password.get_secret_value(), users=auth.users, hasher=auth.hasher

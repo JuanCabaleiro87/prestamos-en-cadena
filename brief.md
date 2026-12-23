@@ -117,7 +117,7 @@ Una app para prestar cosas (libros, juegos, herramientas) dentro de **grupos de 
 | Autenticación | JWT (PyJWT) en cookie httpOnly; hash de contraseñas con argon2, ejecutado en un threadpool para no bloquear el event loop |
 | Autorización | Dependencias de FastAPI (`Depends`) por relación con el recurso (miembro, administrador del grupo, dueño o tenedor del objeto) |
 | API | OpenAPI generado automáticamente por FastAPI |
-| Seguridad | Rate limiting (slowapi) y middleware de headers de seguridad |
+| Seguridad | Rate limiting (con `limits`, como dependencias de FastAPI) y middleware de headers de seguridad |
 | Reloj | Inyectable con `Depends` y reemplazable en tests con `dependency_overrides` (lo usan el contador de días y los timestamps de la cadena) |
 | Tests | pytest (+ pytest-asyncio), httpx, Faker / factory_boy, y e2e contra una base real |
 | Calidad | Ruff (lint y formato) + pyright (decisión en un ADR) |

@@ -9,7 +9,7 @@
 ## 2. Dominio y casos de uso (sin base)
 
 - [x] 2.1 TDD: tests de `normalize_username` (minúsculas, largo 3 a 20, caracteres permitidos) y `validate_password` (8 a 128) en rojo, y `domain/users.py` con `User`, las constantes y los errores de dominio en verde.
-- [ ] 2.2 Crear los puertos (`UserRepository`, `PasswordHasher`, `SessionTokens` y `Clock`) y los fakes en memoria de `tests/fakes.py`. Verificar con pyright que cada fake cumple su puerto y que `tests/architecture` sigue en verde.
+- [x] 2.2 Crear los puertos (`UserRepository`, `PasswordHasher`, `SessionTokens` y `Clock`) y los fakes en memoria de `tests/fakes.py`. Verificar con pyright que cada fake cumple su puerto y que `tests/architecture` sigue en verde.
 - [ ] 2.3 TDD: tests de `register_user` con fakes (crea la cuenta con el usuario en minúsculas y el hash, `UsernameTakenError` si ya existe, la contraseña nunca queda en el `User`) en rojo, y el caso de uso en verde.
 - [ ] 2.4 TDD: tests de `authenticate` (credenciales correctas; usuario inexistente y contraseña incorrecta dan el mismo `InvalidCredentialsError`; con usuario inexistente igual se verifica contra el hash de relleno) en rojo, y el caso de uso en verde.
 - [ ] 2.5 TDD: tests de `get_current_user` (token válido devuelve el usuario; vencido, alterado o de una cuenta borrada devuelve `None`) en rojo, y el caso de uso en verde.

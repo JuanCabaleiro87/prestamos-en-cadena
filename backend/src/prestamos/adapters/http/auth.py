@@ -89,6 +89,7 @@ async def register(
     )
     token = open_session(user, tokens=auth.tokens, clock=auth.clock)
     set_session_cookie(response, token, secure=auth.settings.session_cookie_secure)
+    logger.info("auth", action="registered", username=user.username)
     return UserResponse.from_user(user)
 
 

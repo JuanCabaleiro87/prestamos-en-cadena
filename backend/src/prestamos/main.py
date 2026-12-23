@@ -9,12 +9,15 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from prestamos.adapters.http.auth import public_router as auth_public_router
+from prestamos.adapters.http.errors import install_error_handlers
 from prestamos.adapters.http.health import health
 from prestamos.adapters.http.health import router as health_router
 from prestamos.adapters.http.rate_limit import install_rate_limiting
 from prestamos.adapters.http.request_logging import RequestLoggingMiddleware
 from prestamos.adapters.http.security_headers import SecurityHeadersMiddleware
 from prestamos.adapters.persistence.database import create_engine, create_session_factory
+from prestamos.adapters.security.passwords import Argon2PasswordHasher
 from prestamos.config import Settings, get_settings
 from prestamos.observability import configure_logging
 
@@ -43,9 +46,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         redoc_url=None,
     )
     app.state.settings = settings
+    app.state.password_hasher = Argon2PasswordHasher()
+    install_error_handlers(app)
     install_rate_limiting(app, settings.rate_limit_default, exempt=[health])
     # Cada add_middleware envuelve a los anteriores: el último agregado es el más externo.
     app.add_middleware(SecurityHeadersMiddleware, docs_path=f"{API_PREFIX}/docs")
     app.add_middleware(RequestLoggingMiddleware)
     app.include_router(health_router, prefix=API_PREFIX)
+    app.include_router(auth_public_router, prefix=API_PREFIX)
     return app

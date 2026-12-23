@@ -1,0 +1,71 @@
+"""Router de autenticación: registro, inicio y cierre de sesión, y usuario actual.
+
+Los endpoints solo traducen HTTP: validan el cuerpo con Pydantic, llaman al caso de uso
+y ponen la cookie. Las reglas viven en el dominio y en `application/auth.py`.
+"""
+
+from uuid import UUID
+
+from fastapi import APIRouter, Response, status
+from pydantic import BaseModel, ConfigDict, Field, SecretStr
+
+from prestamos.adapters.http.dependencies import Auth
+from prestamos.adapters.http.session_cookie import set_session_cookie
+from prestamos.application.auth import open_session, register_user
+from prestamos.domain.users import (
+    PASSWORD_MAX_LENGTH,
+    PASSWORD_MIN_LENGTH,
+    USERNAME_MAX_LENGTH,
+    USERNAME_MIN_LENGTH,
+    USERNAME_PATTERN,
+    User,
+)
+
+public_router = APIRouter(prefix="/auth", tags=["autenticación"])
+
+
+class RegisterRequest(BaseModel):
+    # Un campo de más (por ejemplo `role`) es un error, no algo que se ignora en silencio.
+    model_config = ConfigDict(extra="forbid")
+
+    username: str = Field(
+        min_length=USERNAME_MIN_LENGTH,
+        max_length=USERNAME_MAX_LENGTH,
+        pattern=USERNAME_PATTERN,
+        examples=["juan_99"],
+    )
+    # SecretStr se muestra como '**********' si alguien la imprime o la manda al log.
+    password: SecretStr = Field(min_length=PASSWORD_MIN_LENGTH, max_length=PASSWORD_MAX_LENGTH)
+
+
+class UserResponse(BaseModel):
+    """Los datos públicos de una cuenta: nunca la contraseña ni su hash."""
+
+    id: UUID
+    username: str
+
+    @classmethod
+    def from_user(cls, user: User) -> UserResponse:
+        return cls(id=user.id, username=user.username)
+
+
+@public_router.post(
+    "/register",
+    status_code=status.HTTP_201_CREATED,
+    summary="Crear una cuenta e iniciar sesión",
+)
+async def register(
+    body: RegisterRequest,
+    response: Response,
+    auth: Auth,
+) -> UserResponse:
+    user = await register_user(
+        body.username,
+        body.password.get_secret_value(),
+        users=auth.users,
+        hasher=auth.hasher,
+        clock=auth.clock,
+    )
+    token = open_session(user, tokens=auth.tokens, clock=auth.clock)
+    set_session_cookie(response, token, secure=auth.settings.session_cookie_secure)
+    return UserResponse.from_user(user)

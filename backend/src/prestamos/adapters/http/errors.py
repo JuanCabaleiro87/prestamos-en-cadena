@@ -1,0 +1,61 @@
+"""Traducción de errores a respuestas HTTP, en un solo lugar.
+
+Los casos de uso lanzan errores de dominio sin saber nada de HTTP. Acá se decide qué código
+de respuesta le corresponde a cada uno: los próximos cambios suman filas a la tabla en vez
+de poner `try/except` en cada router.
+"""
+
+from fastapi import FastAPI, Request, status
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+
+from prestamos.domain.errors import DomainError
+from prestamos.domain.users import (
+    InvalidCredentialsError,
+    InvalidPasswordError,
+    InvalidUsernameError,
+    UsernameTakenError,
+)
+
+STATUS_BY_ERROR: dict[type[DomainError], int] = {
+    InvalidUsernameError: status.HTTP_422_UNPROCESSABLE_CONTENT,
+    InvalidPasswordError: status.HTTP_422_UNPROCESSABLE_CONTENT,
+    UsernameTakenError: status.HTTP_409_CONFLICT,
+    InvalidCredentialsError: status.HTTP_401_UNAUTHORIZED,
+}
+
+# Un error de dominio sin fila en la tabla es una regla de negocio que rechaza el pedido.
+DEFAULT_DOMAIN_STATUS = status.HTTP_400_BAD_REQUEST
+
+
+def status_for(error: DomainError) -> int:
+    """El código del error o, si no tiene fila propia, el de su clase padre más cercana."""
+    for error_type in type(error).__mro__:
+        if error_type in STATUS_BY_ERROR:
+            return STATUS_BY_ERROR[error_type]
+    return DEFAULT_DOMAIN_STATUS
+
+
+async def domain_error_handler(_request: Request, error: Exception) -> JSONResponse:
+    assert isinstance(error, DomainError)  # noqa: S101 FastAPI solo lo llama con DomainError
+    return JSONResponse(status_code=status_for(error), content={"detail": error.message})
+
+
+async def validation_error_handler(_request: Request, error: Exception) -> JSONResponse:
+    """El 422 de FastAPI, pero sin `input` ni `ctx`.
+
+    El 422 estándar repite el valor recibido en cada campo inválido, y entre ellos puede
+    estar la contraseña. Acá solo queda dónde está el error, de qué tipo es y el mensaje.
+    """
+    assert isinstance(error, RequestValidationError)  # noqa: S101 ídem: solo con ese tipo
+    detail = [
+        {"loc": item["loc"], "msg": item["msg"], "type": item["type"]} for item in error.errors()
+    ]
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, content={"detail": detail}
+    )
+
+
+def install_error_handlers(app: FastAPI) -> None:
+    app.add_exception_handler(DomainError, domain_error_handler)
+    app.add_exception_handler(RequestValidationError, validation_error_handler)

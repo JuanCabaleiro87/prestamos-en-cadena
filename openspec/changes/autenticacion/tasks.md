@@ -23,7 +23,7 @@
 
 ## 4. API de autenticación
 
-- [ ] 4.1 TDD: tests del registro (201 con id y usuario en minúsculas, cookie `HttpOnly`, `SameSite=Lax`, 7 días y `Secure` según la config, sin token ni hash en el cuerpo; 422 por campo inválido; 422 con `role`; 409 sin distinguir mayúsculas; dos registros simultáneos dan 201 y 409) en rojo. Implementar la raíz de composición en `dependencies.py`, el handler de errores de dominio y `POST /api/auth/register` en verde.
+- [x] 4.1 TDD: tests del registro (201 con id y usuario en minúsculas, cookie `HttpOnly`, `SameSite=Lax`, 7 días y `Secure` según la config, sin token ni hash en el cuerpo; 422 por campo inválido; 422 con `role`; 409 sin distinguir mayúsculas; dos registros simultáneos dan 201 y 409) en rojo. Implementar la raíz de composición en `dependencies.py`, el handler de errores de dominio y `POST /api/auth/register` en verde.
 - [ ] 4.2 TDD: tests del login (200 sin distinguir mayúsculas y con cookie; 401 con el mismo mensaje para usuario inexistente y contraseña incorrecta; un cuerpo `application/x-www-form-urlencoded` da 4xx) en rojo, y `POST /api/auth/login` en verde.
 - [ ] 4.3 TDD: tests de la sesión (`GET /api/auth/me` 200 con cookie válida y sin rol en la respuesta; 401 sin cookie, con cookie alterada, con cookie vencida avanzando el reloj 7 días y con la cuenta borrada) en rojo. Implementar `get_current_user`, `CurrentUser`, `APIKeyCookie` y el router protegido en verde.
 - [ ] 4.4 TDD: tests del logout (204 que borra la cookie, con sesión y sin ella; el request siguiente a `/me` da 401) en rojo, y `POST /api/auth/logout` en verde.

@@ -8,17 +8,26 @@ import asyncio
 from collections.abc import AsyncIterator
 from pathlib import Path
 
+import argon2
 import pytest
 from alembic import command
 from alembic.config import Config
+from fastapi import FastAPI
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from prestamos.adapters.http.dependencies import get_password_hasher
 from prestamos.adapters.persistence.database import create_engine
 from prestamos.adapters.persistence.models import Base
+from prestamos.adapters.security.passwords import Argon2PasswordHasher
 from prestamos.config import Settings
+from prestamos.main import create_app
 
 MIGRATIONS_DIR = Path(__file__).parents[2] / "migrations"
+
+# argon2 con parámetros mínimos: el real tarda decenas de milisegundos por registro, y
+# tiene sus propios tests unitarios.
+FAST_HASHER = Argon2PasswordHasher(argon2.PasswordHasher(time_cost=1, memory_cost=8, parallelism=1))
 
 
 def alembic_config(database_url: str) -> Config:
@@ -34,6 +43,14 @@ async def migrated_database(test_settings: Settings) -> None:
     # El env.py de Alembic usa su propio asyncio.run, que no puede correr dentro del event
     # loop de los tests: por eso se ejecuta en otro hilo.
     await asyncio.to_thread(command.upgrade, alembic_config(test_settings.database_url), "head")
+
+
+@pytest.fixture
+def app(test_settings: Settings) -> FastAPI:
+    """La app de siempre, con el hasher rápido."""
+    app = create_app(test_settings)
+    app.dependency_overrides[get_password_hasher] = lambda: FAST_HASHER
+    return app
 
 
 @pytest.fixture(scope="session")

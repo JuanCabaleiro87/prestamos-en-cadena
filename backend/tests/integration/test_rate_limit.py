@@ -20,9 +20,13 @@ async def limited_client(test_settings: Settings) -> AsyncIterator[AsyncClient]:
 
 
 async def test_requests_over_the_limit_get_429(limited_client: AsyncClient) -> None:
-    statuses = [(await limited_client.get("/api/openapi.json")).status_code for _ in range(3)]
+    """Sobre una ruta real de la API, que vive en un router incluido (y sin sesión da 401)."""
+    responses = [await limited_client.get("/api/auth/me") for _ in range(LIMIT + 1)]
 
-    assert statuses == [200, 200, 429]
+    assert [response.status_code for response in responses] == [401] * LIMIT + [429]
+    assert responses[-1].json() == {
+        "detail": "Demasiadas solicitudes. Tomate un respiro y probá de nuevo en un rato."
+    }
 
 
 async def test_health_check_is_exempt_from_the_limit(limited_client: AsyncClient) -> None:

@@ -1,0 +1,72 @@
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { renderWithProviders } from '@/test/render';
+import { server } from '@/test/server';
+import { SiteHeader } from './site-header';
+
+// vi.hoisted corre antes de los imports, así el doble existe cuando vi.mock lo pide.
+const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
+vi.mock('next/navigation', () => ({ useRouter: () => router }));
+
+const ME_URL = '/api/auth/me';
+
+const signedIn = () =>
+  server.use(
+    http.get(ME_URL, () =>
+      HttpResponse.json({ id: '0193f0c6-7b3a-7000-8000-000000000001', username: 'juan_99' }),
+    ),
+  );
+
+const signedOut = () =>
+  server.use(
+    http.get(ME_URL, () =>
+      HttpResponse.json({ detail: 'Iniciá sesión para seguir.' }, { status: 401 }),
+    ),
+  );
+
+describe('SiteHeader', () => {
+  beforeEach(() => {
+    router.push.mockReset();
+    router.refresh.mockReset();
+  });
+
+  it('muestra el nombre de la app con un link a la página inicial', async () => {
+    signedOut();
+    renderWithProviders(<SiteHeader />);
+
+    expect(await screen.findByRole('link', { name: 'Préstamos en cadena' })).toHaveAttribute(
+      'href',
+      '/',
+    );
+  });
+
+  it('sin sesión no muestra el botón para salir', async () => {
+    signedOut();
+    renderWithProviders(<SiteHeader />);
+
+    await screen.findByRole('link', { name: 'Préstamos en cadena' });
+    expect(screen.queryByRole('button', { name: 'Salir' })).not.toBeInTheDocument();
+  });
+
+  it('con sesión muestra el usuario y el botón para salir', async () => {
+    signedIn();
+    renderWithProviders(<SiteHeader />);
+
+    expect(await screen.findByText('juan_99')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Salir' })).toBeInTheDocument();
+  });
+
+  it('"Salir" cierra la sesión y lleva a la pantalla de ingreso', async () => {
+    const logout = vi.fn(() => new HttpResponse(null, { status: 204 }));
+    signedIn();
+    server.use(http.post('/api/auth/logout', logout));
+    renderWithProviders(<SiteHeader />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Salir' }));
+
+    await vi.waitFor(() => expect(router.push).toHaveBeenCalledWith('/ingresar'));
+    expect(logout).toHaveBeenCalledOnce();
+    expect(screen.queryByText('juan_99')).not.toBeInTheDocument();
+  });
+});

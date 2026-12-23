@@ -29,13 +29,13 @@ Versiones instaladas que importan acá: FastAPI 0.168 (rechaza por defecto los c
 - `User`: `dataclass(frozen=True)` con `id: UUID`, `username: str`, `password_hash: str` y `created_at: datetime`.
 - Las constantes de las reglas, con nombre: `USERNAME_MIN_LENGTH = 3`, `USERNAME_MAX_LENGTH = 20`, `USERNAME_PATTERN`, `PASSWORD_MIN_LENGTH = 8` y `PASSWORD_MAX_LENGTH = 128`.
 - `normalize_username(raw) -> str` valida y pasa a minúsculas. `validate_password(raw)` controla el largo.
-- Errores de dominio, que heredan de `DomainError`: `InvalidUsername`, `InvalidPassword`, `UsernameTaken` e `InvalidCredentials`.
+- Errores de dominio, que heredan de `DomainError`: `InvalidUsernameError`, `InvalidPasswordError`, `UsernameTakenError` e `InvalidCredentialsError`.
 
 El esquema HTTP de Pydantic usa las mismas constantes en sus `Field(...)`, así las reglas se escriben una sola vez. El dominio las vuelve a validar, para que el caso de uso sea correcto aunque lo llame otro adaptador. El id es un UUID v7 (`uuid.uuid7()`, en la stdlib desde 3.14): es ordenable por fecha de creación y por eso indexa mejor que un v4 en una clave primaria.
 
 **Puertos (`ports/`).** Son `Protocol`, como en el resto del proyecto:
 
-- `UserRepository` (`get_by_id`, `get_by_username` y `add`, que lanza `UsernameTaken` si el nombre ya existe).
+- `UserRepository` (`get_by_id`, `get_by_username` y `add`, que lanza `UsernameTakenError` si el nombre ya existe).
 - `PasswordHasher` (`hash` y `verify`, los dos `async`).
 - `SessionTokens` (`issue(user_id, now) -> str` y `read(token, now) -> UUID | None`).
 - `Clock` (`now() -> datetime`, con zona horaria UTC).
@@ -54,7 +54,7 @@ El esquema HTTP de Pydantic usa las mismas constantes en sus `Field(...)`, así 
 
 - `UserRecord` es el modelo de SQLAlchemy con `Mapped[...]`, sobre la tabla `users`: `id` UUID como clave primaria, `username` `String(20)` único, `password_hash` `Text` y `created_at` `timestamptz`.
 - Se separa de `User` a propósito: el dominio no conoce SQLAlchemy, y el repositorio traduce entre los dos.
-- `SqlAlchemyUserRepository.add` hace `flush()` dentro de un savepoint (`begin_nested`). Si Postgres rechaza el nombre por el índice único, convierte el `IntegrityError` en `UsernameTaken`. Así dos registros simultáneos terminan uno en 201 y otro en 409: decide la base, no una consulta previa que podría correr en paralelo.
+- `SqlAlchemyUserRepository.add` hace `flush()` dentro de un savepoint (`begin_nested`). Si Postgres rechaza el nombre por el índice único, convierte el `IntegrityError` en `UsernameTakenError`. Así dos registros simultáneos terminan uno en 201 y otro en 409: decide la base, no una consulta previa que podría correr en paralelo.
 - La unicidad sin mayúsculas se garantiza normalizando a minúsculas antes de guardar y de buscar. Es más simple que `citext` o un índice por expresión, y el dominio ya normaliza.
 - La primera migración se escribe con `alembic revision --autogenerate` y se revisa a mano.
 
@@ -79,7 +79,7 @@ Un test de integración recorre `app.routes` y falla si alguna ruta de la API no
 - Una dependencia global con una marca `@public`: es menos explícita y más difícil de leer.
 - Proteger ruta por ruta: es fácil olvidarse una.
 
-**Errores de dominio a HTTP en un solo lugar.** `adapters/http/errors.py` registra un exception handler para `DomainError`, que usa una tabla de tipo de error a código HTTP: `UsernameTaken` → 409, `InvalidCredentials` → 401, `InvalidUsername` e `InvalidPassword` → 422. El handler responde `{"detail": "<mensaje en español>"}`. Los próximos cambios suman filas a la tabla en lugar de poner `try/except` en cada router. Los errores de validación de Pydantic quedan con el 422 estándar de FastAPI, con un error por campo. El modelo de entrada usa `extra="forbid"`, así un campo de más (como `role`) da 422.
+**Errores de dominio a HTTP en un solo lugar.** `adapters/http/errors.py` registra un exception handler para `DomainError`, que usa una tabla de tipo de error a código HTTP: `UsernameTakenError` → 409, `InvalidCredentialsError` → 401, `InvalidUsernameError` e `InvalidPasswordError` → 422. El handler responde `{"detail": "<mensaje en español>"}`. Los próximos cambios suman filas a la tabla en lugar de poner `try/except` en cada router. Los errores de validación de Pydantic quedan con el 422 estándar de FastAPI, con un error por campo. El modelo de entrada usa `extra="forbid"`, así un campo de más (como `role`) da 422.
 
 **Endpoints** (`/api/auth`):
 

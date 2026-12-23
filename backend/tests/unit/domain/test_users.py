@@ -7,8 +7,8 @@ from prestamos.domain.users import (
     PASSWORD_MIN_LENGTH,
     USERNAME_MAX_LENGTH,
     USERNAME_MIN_LENGTH,
-    InvalidPassword,
-    InvalidUsername,
+    InvalidPasswordError,
+    InvalidUsernameError,
     normalize_username,
     validate_password,
 )
@@ -35,11 +35,12 @@ def test_valid_usernames(username: str) -> None:
         "juan-99",
         "josé",
         " juan",
+        "juan\n",
         "",
     ],
 )
 def test_invalid_usernames(username: str) -> None:
-    with pytest.raises(InvalidUsername):
+    with pytest.raises(InvalidUsernameError):
         normalize_username(username)
 
 
@@ -56,5 +57,5 @@ def test_valid_passwords(password: str) -> None:
     ["a" * (PASSWORD_MIN_LENGTH - 1), "a" * (PASSWORD_MAX_LENGTH + 1), ""],
 )
 def test_invalid_passwords(password: str) -> None:
-    with pytest.raises(InvalidPassword):
+    with pytest.raises(InvalidPasswordError):
         validate_password(password)

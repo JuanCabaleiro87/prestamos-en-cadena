@@ -10,13 +10,17 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Annotated
 
-from fastapi import Depends, Request
+from fastapi import Depends, HTTPException, Request, status
+from fastapi.security import APIKeyCookie
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from prestamos.adapters.clock import SystemClock
+from prestamos.adapters.http.session_cookie import SESSION_COOKIE
 from prestamos.adapters.persistence.users import SqlAlchemyUserRepository
 from prestamos.adapters.security.tokens import JwtSessionTokens
+from prestamos.application.auth import get_current_user
 from prestamos.config import Settings
+from prestamos.domain.users import User
 from prestamos.ports.clock import Clock
 from prestamos.ports.security import PasswordHasher, SessionTokens
 from prestamos.ports.users import UserRepository
@@ -85,3 +89,39 @@ class AuthPorts:
 
 
 Auth = Annotated[AuthPorts, Depends()]
+
+
+# Declarar la cookie como esquema de seguridad hace que el OpenAPI la documente y que
+# Swagger muestre un candado en las rutas protegidas. `auto_error=False`: sin cookie no
+# corta acá, para responder con el mismo 401 que una cookie vencida o alterada.
+session_cookie_scheme = APIKeyCookie(
+    name=SESSION_COOKIE,
+    auto_error=False,
+    description="Token de sesión. Lo pone el registro o el inicio de sesión.",
+)
+
+LOGIN_REQUIRED_MESSAGE = "Iniciá sesión para seguir."
+
+
+async def current_user(
+    token: Annotated[str | None, Depends(session_cookie_scheme)],
+    users: Users,
+    tokens: Tokens,
+    clock: AppClock,
+) -> User:
+    """El dueño de la sesión, leído de la base. Sin sesión válida, responde 401.
+
+    El router protegido la pide para todas sus rutas. Si un endpoint también pide
+    `CurrentUser`, FastAPI reutiliza el resultado dentro del request: no consulta dos veces.
+    """
+    user = (
+        None
+        if token is None
+        else await get_current_user(token, users=users, tokens=tokens, clock=clock)
+    )
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=LOGIN_REQUIRED_MESSAGE)
+    return user
+
+
+CurrentUser = Annotated[User, Depends(current_user)]

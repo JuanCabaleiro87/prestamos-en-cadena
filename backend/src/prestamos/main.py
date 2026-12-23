@@ -7,9 +7,11 @@
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import APIRouter, Depends, FastAPI
 
 from prestamos.adapters.http.auth import public_router as auth_public_router
+from prestamos.adapters.http.auth import router as auth_router
+from prestamos.adapters.http.dependencies import current_user
 from prestamos.adapters.http.errors import install_error_handlers
 from prestamos.adapters.http.health import health
 from prestamos.adapters.http.health import router as health_router
@@ -52,6 +54,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Cada add_middleware envuelve a los anteriores: el último agregado es el más externo.
     app.add_middleware(SecurityHeadersMiddleware, docs_path=f"{API_PREFIX}/docs")
     app.add_middleware(RequestLoggingMiddleware)
-    app.include_router(health_router, prefix=API_PREFIX)
-    app.include_router(auth_public_router, prefix=API_PREFIX)
+    app.include_router(build_api_router(), prefix=API_PREFIX)
     return app
+
+
+def build_api_router() -> APIRouter:
+    """Todas las rutas de la API.
+
+    Las públicas van en `public`. Todo lo demás va en `protected`, que exige sesión para
+    cada una de sus rutas: un router nuevo se incluye ahí, salvo que sea público a propósito.
+    """
+    public = APIRouter()
+    public.include_router(health_router)
+    public.include_router(auth_public_router)
+
+    protected = APIRouter(dependencies=[Depends(current_user)])
+    protected.include_router(auth_router)
+
+    api = APIRouter()
+    api.include_router(public)
+    api.include_router(protected)
+    return api

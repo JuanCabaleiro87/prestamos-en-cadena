@@ -9,7 +9,7 @@ from uuid import UUID
 from fastapi import APIRouter, Response, status
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
-from prestamos.adapters.http.dependencies import Auth
+from prestamos.adapters.http.dependencies import Auth, CurrentUser
 from prestamos.adapters.http.session_cookie import set_session_cookie
 from prestamos.application.auth import authenticate, open_session, register_user
 from prestamos.domain.users import (
@@ -21,7 +21,9 @@ from prestamos.domain.users import (
     User,
 )
 
+# Registro, login y logout no exigen sesión; el usuario actual sí.
 public_router = APIRouter(prefix="/auth", tags=["autenticación"])
+router = APIRouter(prefix="/auth", tags=["autenticación"])
 
 
 class RegisterRequest(BaseModel):
@@ -88,4 +90,9 @@ async def login(body: LoginRequest, response: Response, auth: Auth) -> UserRespo
     )
     token = open_session(user, tokens=auth.tokens, clock=auth.clock)
     set_session_cookie(response, token, secure=auth.settings.session_cookie_secure)
+    return UserResponse.from_user(user)
+
+
+@router.get("/me", summary="Usuario con la sesión iniciada")
+async def me(user: CurrentUser) -> UserResponse:
     return UserResponse.from_user(user)

@@ -3,7 +3,7 @@
 ## 1. Configuración y base de tests
 
 - [x] 1.1 TDD: tests de `Settings` (falta `JWT_SECRET`, secreto de menos de 32 caracteres, valores por defecto de `SESSION_COOKIE_SECURE` y `AUTH_RATE_LIMIT`) en rojo, y los campos nuevos en verde. Guardar los settings en `app.state.settings` y agregar las variables a `backend/.env.example` y al job del backend en la CI.
-- [ ] 1.2 Fixtures de integración: una de sesión que aplica `alembic upgrade head` a la base de tests en un hilo aparte, y una que vacía las tablas después de cada test. Verificar que `just backend-test` sigue en verde.
+- [x] 1.2 Fixtures de integración: una de sesión que aplica `alembic upgrade head` a la base de tests en un hilo aparte, y una que vacía las tablas después de cada test. Verificar que `just backend-test` sigue en verde.
 - [ ] 1.3 TDD: test de `get_session` con una ruta de prueba registrada solo en el test (escribe y lanza una excepción → no queda nada; escribe y termina bien → queda guardado) en rojo, y la transacción por request con `scope="function"` en verde.
 
 ## 2. Dominio y casos de uso (sin base)

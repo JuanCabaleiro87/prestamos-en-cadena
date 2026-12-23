@@ -1,15 +1,14 @@
 """Una transacción por request: se confirma si el endpoint termina bien y se revierte si falla."""
 
 from collections.abc import AsyncIterator
-from typing import Annotated
 
 import pytest
-from fastapi import APIRouter, Depends, FastAPI, HTTPException, status
+from fastapi import APIRouter, FastAPI, HTTPException, status
 from httpx import AsyncClient
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
+from sqlalchemy.ext.asyncio import AsyncEngine
 
-from prestamos.adapters.http.dependencies import get_session
+from prestamos.adapters.http.dependencies import DbSession
 
 probe_router = APIRouter()
 
@@ -17,7 +16,7 @@ probe_router = APIRouter()
 @probe_router.post("/probe/{value}", status_code=status.HTTP_204_NO_CONTENT)
 async def write_probe(
     value: str,
-    session: Annotated[AsyncSession, Depends(get_session)],
+    session: DbSession,
     fail: bool = False,
 ) -> None:
     """Escribe una fila y, si se le pide, falla después de escribirla."""

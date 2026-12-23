@@ -19,7 +19,7 @@
 - [x] 3.1 TDD: tests de `Argon2PasswordHasher` (el hash es distinto de la contraseña, `verify` correcto e incorrecto, hash de relleno) en rojo, y el adaptador con `anyio.to_thread.run_sync` en verde.
 - [x] 3.2 TDD: tests de `JwtSessionTokens` con un reloj fijo (lee lo que emite; vence a los 7 días según el reloj; rechaza un token alterado, uno firmado con otro secreto y uno con `alg: none`) en rojo, y el adaptador en verde. Agregar `SystemClock` con su test (devuelve una hora con zona UTC).
 - [x] 3.3 Crear `UserRecord` y la primera migración con `alembic revision --autogenerate -m "users"`, revisada a mano. TDD: el test que compara los modelos con la base migrada, en rojo antes de la migración y en verde después. Verificar `alembic upgrade head` en `prestamos`.
-- [ ] 3.4 TDD: tests de integración de `SqlAlchemyUserRepository` (`add` y las búsquedas; `UsernameTakenError` con un nombre repetido sin romper la transacción) en rojo, y el repositorio con savepoint en verde.
+- [x] 3.4 TDD: tests de integración de `SqlAlchemyUserRepository` (`add` y las búsquedas; `UsernameTakenError` con un nombre repetido sin romper la transacción) en rojo, y el repositorio con savepoint en verde.
 
 ## 4. API de autenticación
 

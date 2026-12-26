@@ -2,9 +2,13 @@
 
 from functools import lru_cache
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from prestamos.observability import LogFormat, LogLevel
+
+# HS256 necesita una clave de al menos 256 bits para que no se pueda adivinar por fuerza bruta.
+JWT_SECRET_MIN_LENGTH = 32
 
 
 class Settings(BaseSettings):
@@ -21,6 +25,12 @@ class Settings(BaseSettings):
     rate_limit_default: str = "100/minute"
     log_format: LogFormat = "console"
     log_level: LogLevel = "INFO"
+    # Firma de los tokens de sesión. Tiene que coincidir con el JWT_SECRET del frontend.
+    jwt_secret: str = Field(min_length=JWT_SECRET_MIN_LENGTH)
+    # Solo se desactiva en desarrollo local, que corre sobre http.
+    session_cookie_secure: bool = True
+    # Intentos de login y de registro por IP (cada uno con su contador).
+    auth_rate_limit: str = "5/minute"
 
 
 @lru_cache

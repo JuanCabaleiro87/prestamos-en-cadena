@@ -1,16 +1,127 @@
-"""Dependencias de FastAPI compartidas por los routers."""
+"""Dependencias de FastAPI: la raíz de composición de la app.
+
+Acá, y solo acá, se eligen los adaptadores concretos de cada puerto. Los routers piden los
+puertos con los alias de abajo (`Users`, `Hasher`, ...) y se los pasan a los casos de uso,
+que nunca saben qué implementación recibieron. Los tests reemplazan cualquiera de estas
+funciones con `app.dependency_overrides`.
+"""
 
 from collections.abc import AsyncIterator
+from dataclasses import dataclass
+from typing import Annotated
 
-from fastapi import Request
+from fastapi import Depends, HTTPException, Request, status
+from fastapi.security import APIKeyCookie
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from prestamos.adapters.clock import SystemClock
+from prestamos.adapters.http.session_cookie import SESSION_COOKIE
+from prestamos.adapters.persistence.users import SqlAlchemyUserRepository
+from prestamos.adapters.security.tokens import JwtSessionTokens
+from prestamos.application.auth import get_current_user
+from prestamos.config import Settings
+from prestamos.domain.users import User
+from prestamos.ports.clock import Clock
+from prestamos.ports.security import PasswordHasher, SessionTokens
+from prestamos.ports.users import UserRepository
 
 
 async def get_session(request: Request) -> AsyncIterator[AsyncSession]:
-    """Entrega una sesión de base por request y la cierra al terminar.
+    """Entrega una sesión de base por request, dentro de una transacción.
 
+    Si el endpoint termina bien, la transacción se confirma; si lanza una excepción
+    (incluidas las `HTTPException` y los errores de dominio), se revierte.
     La fábrica de sesiones se crea en el arranque de la app (lifespan) y vive en `app.state`.
     """
     session_factory: async_sessionmaker[AsyncSession] = request.app.state.session_factory
-    async with session_factory() as session:
+    async with session_factory() as session, session.begin():
         yield session
+
+
+# `scope="function"` cierra la dependencia (y hace el commit) antes de enviar la respuesta:
+# si el commit falla, el cliente recibe un 500 y no un 201 de algo que no se guardó.
+DbSession = Annotated[AsyncSession, Depends(get_session, scope="function")]
+
+
+def get_settings(request: Request) -> Settings:
+    """La configuración con la que se creó la app (cada app de test tiene la suya)."""
+    return request.app.state.settings
+
+
+AppSettings = Annotated[Settings, Depends(get_settings)]
+
+
+def get_clock() -> Clock:
+    return SystemClock()
+
+
+def get_password_hasher(request: Request) -> PasswordHasher:
+    # Uno por app y no uno por request: guarda el hash de relleno después de calcularlo.
+    return request.app.state.password_hasher
+
+
+def get_session_tokens(settings: AppSettings) -> SessionTokens:
+    return JwtSessionTokens(settings.jwt_secret)
+
+
+def get_user_repository(session: DbSession) -> UserRepository:
+    return SqlAlchemyUserRepository(session)
+
+
+AppClock = Annotated[Clock, Depends(get_clock)]
+Hasher = Annotated[PasswordHasher, Depends(get_password_hasher)]
+Tokens = Annotated[SessionTokens, Depends(get_session_tokens)]
+Users = Annotated[UserRepository, Depends(get_user_repository)]
+
+
+@dataclass(frozen=True)
+class AuthPorts:
+    """Lo que necesitan los endpoints de autenticación, en una sola dependencia.
+
+    FastAPI arma la instancia resolviendo cada campo como una dependencia más.
+    """
+
+    users: Users
+    hasher: Hasher
+    tokens: Tokens
+    clock: AppClock
+    settings: AppSettings
+
+
+Auth = Annotated[AuthPorts, Depends()]
+
+
+# Declarar la cookie como esquema de seguridad hace que el OpenAPI la documente y que
+# Swagger muestre un candado en las rutas protegidas. `auto_error=False`: sin cookie no
+# corta acá, para responder con el mismo 401 que una cookie vencida o alterada.
+session_cookie_scheme = APIKeyCookie(
+    name=SESSION_COOKIE,
+    auto_error=False,
+    description="Token de sesión. Lo pone el registro o el inicio de sesión.",
+)
+
+LOGIN_REQUIRED_MESSAGE = "Iniciá sesión para seguir."
+
+
+async def current_user(
+    token: Annotated[str | None, Depends(session_cookie_scheme)],
+    users: Users,
+    tokens: Tokens,
+    clock: AppClock,
+) -> User:
+    """El dueño de la sesión, leído de la base. Sin sesión válida, responde 401.
+
+    El router protegido la pide para todas sus rutas. Si un endpoint también pide
+    `CurrentUser`, FastAPI reutiliza el resultado dentro del request: no consulta dos veces.
+    """
+    user = (
+        None
+        if token is None
+        else await get_current_user(token, users=users, tokens=tokens, clock=clock)
+    )
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=LOGIN_REQUIRED_MESSAGE)
+    return user
+
+
+CurrentUser = Annotated[User, Depends(current_user)]

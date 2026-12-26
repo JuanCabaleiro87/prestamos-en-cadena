@@ -1,0 +1,64 @@
+"""Fixtures de los tests de integración, que usan la base de tests real.
+
+Antes del primer test se aplican las migraciones de Alembic a la base de tests, y después
+de cada test se vacían las tablas, así ningún test depende de lo que dejó otro.
+"""
+
+import asyncio
+from collections.abc import AsyncIterator
+from pathlib import Path
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from fastapi import FastAPI
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncEngine
+
+from prestamos.adapters.http.dependencies import get_password_hasher
+from prestamos.adapters.persistence.database import create_engine
+from prestamos.adapters.persistence.models import Base
+from prestamos.config import Settings
+from prestamos.main import create_app
+from tests.integration.auth_helpers import FAST_HASHER
+
+MIGRATIONS_DIR = Path(__file__).parents[2] / "migrations"
+
+
+def alembic_config(database_url: str) -> Config:
+    """Config de Alembic sin `alembic.ini`, para que no reconfigure el logging de los tests."""
+    config = Config()
+    config.set_main_option("script_location", str(MIGRATIONS_DIR))
+    config.set_main_option("sqlalchemy.url", database_url)
+    return config
+
+
+@pytest.fixture(scope="session", autouse=True)
+async def migrated_database(test_settings: Settings) -> None:
+    # El env.py de Alembic usa su propio asyncio.run, que no puede correr dentro del event
+    # loop de los tests: por eso se ejecuta en otro hilo.
+    await asyncio.to_thread(command.upgrade, alembic_config(test_settings.database_url), "head")
+
+
+@pytest.fixture
+def app(test_settings: Settings) -> FastAPI:
+    """La app de siempre, con el hasher rápido."""
+    app = create_app(test_settings)
+    app.dependency_overrides[get_password_hasher] = lambda: FAST_HASHER
+    return app
+
+
+@pytest.fixture(scope="session")
+async def engine(test_settings: Settings) -> AsyncIterator[AsyncEngine]:
+    engine = create_engine(test_settings.database_url)
+    yield engine
+    await engine.dispose()
+
+
+@pytest.fixture(autouse=True)
+async def empty_tables(engine: AsyncEngine) -> AsyncIterator[None]:
+    yield
+    tables = ", ".join(f'"{table.name}"' for table in Base.metadata.sorted_tables)
+    if tables:
+        async with engine.begin() as connection:
+            await connection.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))

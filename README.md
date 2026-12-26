@@ -4,7 +4,7 @@ Prestá tus cosas dentro de tus grupos y dejá de preguntarte quién tiene tu ta
 
 Una app para prestar libros, juegos y herramientas dentro de **grupos de préstamo**. Los objetos pasan de mano en mano sin volver al dueño, y el dueño siempre sabe dónde está cada uno, quién lo tiene y hace cuánto, gracias a la **cadena de custodia**.
 
-> **Estado:** en construcción. La base del repo (cambio 0) está lista. El avance de cada parte del MVP se sigue en el [tablero del proyecto](../../issues?q=label%3Acambio) y las reglas de negocio están en el [brief](brief.md).
+> **Estado:** en construcción. La base del repo (cambio 0) y la autenticación (cambio 1) están listas. El avance de cada parte del MVP se sigue en el [tablero del proyecto](../../issues?q=label%3Acambio) y las reglas de negocio están en el [brief](brief.md).
 
 ## Cómo se construye
 
@@ -36,7 +36,7 @@ Un test de arquitectura ([`tests/architecture/`](backend/tests/architecture/)) f
 
 | Parte          | Tecnologías                                                                                                                                                       |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Backend        | Python 3.15 con uv, FastAPI (async), SQLAlchemy 2 con asyncpg, Alembic, Pydantic v2, PyJWT, argon2, slowapi y structlog. Tests con pytest, pytest-asyncio y httpx. |
+| Backend        | Python 3.15 con uv, FastAPI (async), SQLAlchemy 2 con asyncpg, Alembic, Pydantic v2, PyJWT, argon2, limits y structlog. Tests con pytest, pytest-asyncio y httpx. |
 | Frontend       | Next.js 16 (App Router, React Compiler), Tailwind con shadcn/ui sobre Base UI, TanStack Query, React Hook Form con zod. Tests con Vitest, Testing Library y MSW.   |
 | Infraestructura | PostgreSQL 19 con Docker Compose, `just` para los comandos y GitHub Actions para la CI.                                                                          |
 | Calidad        | Ruff y pyright (modo strict) en el backend; ESLint con sonarjs y Prettier en el frontend; pre-commit con GGA.                                                     |
@@ -47,7 +47,8 @@ Requisitos: [uv](https://docs.astral.sh/uv/), [just](https://just.systems), Node
 
 ```bash
 cp .env.example .env
-cp backend/.env.example backend/.env
+cp backend/.env.example backend/.env   # completar JWT_SECRET (32 caracteres o más)
+cp frontend/.env.example frontend/.env # el mismo JWT_SECRET que el backend
 just install   # dependencias de los dos paquetes (y Python 3.15 si falta) + hooks de commit
 just db-up     # PostgreSQL en el puerto 5433, con una base de desarrollo y otra de tests
 just check     # formato, lint, tipos y tests de los dos paquetes
@@ -72,5 +73,6 @@ just dev-frontend   # Web en http://localhost:3000
 | `just typecheck` | pyright en el backend y tsc en el frontend                  |
 | `just fmt`       | Formatea los dos paquetes                                   |
 | `just db-up`     | Levanta PostgreSQL con Docker Compose                       |
+| `just api-generate` | Regenera el OpenAPI y el cliente tipado del frontend     |
 
 Cada comando tiene su variante por paquete, por ejemplo `just backend-test` o `just frontend-lint`. Los tests aceptan argumentos: `just backend-test -k health`.

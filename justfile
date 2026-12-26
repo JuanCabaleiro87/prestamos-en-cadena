@@ -47,6 +47,10 @@ test: backend-test frontend-test
 [group('general')]
 check: backend-check frontend-check
 
+# Regenera el OpenAPI del backend y, a partir de él, los tipos del cliente del frontend
+[group('general')]
+api-generate: backend-openapi frontend-api-generate
+
 # Levanta PostgreSQL con Docker Compose y espera a que esté listo
 [group('general')]
 db-up:
@@ -96,6 +100,12 @@ backend-test *args:
 dev-backend:
     uv run uvicorn prestamos.main:create_app --factory --reload --port 8000
 
+# Exporta la especificación OpenAPI a backend/openapi.json
+[group('backend')]
+[working-directory: 'backend']
+backend-openapi:
+    uv run python -m prestamos.openapi_export
+
 # Formato, lint, tipos y tests del backend
 [group('backend')]
 backend-check: backend-fmt-check backend-lint backend-typecheck backend-test
@@ -143,6 +153,12 @@ frontend-test *args:
 [working-directory: 'frontend']
 dev-frontend:
     pnpm dev
+
+# Genera src/api/schema.d.ts desde backend/openapi.json
+[group('frontend')]
+[working-directory: 'frontend']
+frontend-api-generate:
+    pnpm api:generate
 
 # Formato, lint, tipos y tests del frontend
 [group('frontend')]

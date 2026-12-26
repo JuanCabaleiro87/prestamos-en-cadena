@@ -24,7 +24,8 @@ def test_settings() -> Settings:
         pytest.fail("Falta DATABASE_URL_TEST: los tests nunca usan la base de desarrollo.")
     if test_url == settings.database_url:
         pytest.fail("DATABASE_URL_TEST apunta a la misma base que DATABASE_URL.")
-    return settings.model_copy(update={"database_url": test_url})
+    # El cliente de los tests usa http, y una cookie Secure solo viaja por https.
+    return settings.model_copy(update={"database_url": test_url, "session_cookie_secure": False})
 
 
 @pytest.fixture

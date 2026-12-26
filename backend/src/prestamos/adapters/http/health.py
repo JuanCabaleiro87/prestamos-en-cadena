@@ -1,12 +1,11 @@
 """Router del health check."""
 
-from typing import Annotated, Literal
+from typing import Literal
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Response, status
 from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from prestamos.adapters.http.dependencies import get_session
+from prestamos.adapters.http.dependencies import DbSession
 from prestamos.adapters.persistence.health import database_is_reachable
 
 router = APIRouter(tags=["salud"])
@@ -26,7 +25,7 @@ class HealthResponse(BaseModel):
 )
 async def health(
     response: Response,
-    session: Annotated[AsyncSession, Depends(get_session)],
+    session: DbSession,
 ) -> HealthResponse:
     if await database_is_reachable(session):
         return HealthResponse(status="ok", database="ok")

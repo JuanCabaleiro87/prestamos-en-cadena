@@ -40,6 +40,8 @@ jobs:
       # y apunta a otra base para que el control del conftest no la confunda con la de tests.
       DATABASE_URL: postgresql+asyncpg://prestamos:prestamos@localhost:5432/prestamos
       LOG_FORMAT: json
+      # Secreto fijo, solo para los tests de la CI.
+      JWT_SECRET: secreto-de-la-ci-solo-para-tests-0123456789
 
     steps:
       - uses: actions/checkout@v7
@@ -59,6 +61,15 @@ jobs:
 
       - name: Formato, lint, tipos y tests
         run: just backend-check
+
+      # Si cambió la API y no se regeneró el OpenAPI versionado, falla acá.
+      - name: OpenAPI al día
+        run: |
+          just backend-openapi
+          git diff --exit-code -- backend/openapi.json || {
+            echo "::error::backend/openapi.json no coincide con el código. Corré 'just api-generate' y commiteá el resultado."
+            exit 1
+          }
 
   frontend:
     name: "Frontend: formato, lint, tipos y tests"
@@ -86,3 +97,12 @@ jobs:
 
       - name: Formato, lint, tipos y tests
         run: just frontend-check
+
+      # Regenera los tipos desde el openapi.json versionado (que el job del backend verifica).
+      - name: Cliente de la API al día
+        run: |
+          just frontend-api-generate
+          git diff --exit-code -- frontend/src/api/schema.d.ts || {
+            echo "::error::frontend/src/api/schema.d.ts no coincide con backend/openapi.json. Corré 'just api-generate' y commiteá el resultado."
+            exit 1
+          }

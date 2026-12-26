@@ -1,7 +1,9 @@
 import type { NextConfig } from 'next';
 
+// Dirección del backend. El navegador nunca la usa: pasa siempre por el rewrite de /api.
+const API_URL = process.env.API_URL ?? 'http://localhost:8000';
+
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
   reactCompiler: true,
@@ -12,6 +14,9 @@ const nextConfig: NextConfig = {
         as: '*.css',
       },
     },
+  },
+  async rewrites() {
+    return [{ source: '/api/:path*', destination: `${API_URL}/api/:path*` }];
   },
 };
 

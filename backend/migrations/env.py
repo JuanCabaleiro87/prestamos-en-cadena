@@ -13,7 +13,7 @@ from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from prestamos.adapters.persistence.database import Base
+from prestamos.adapters.persistence.models import Base
 from prestamos.config import get_settings
 
 config = context.config

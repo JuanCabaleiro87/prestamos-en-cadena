@@ -65,6 +65,16 @@ def normalize_group_description(raw: str | None) -> str | None:
     return description or None
 
 
+class GroupNotFoundError(DomainError):
+    """El grupo no existe, o el usuario no es miembro: para él es lo mismo."""
+
+    message = "Ese grupo no existe (o no sos parte)."
+
+
+class NotGroupAdminError(DomainError):
+    message = "Solo el administrador del grupo puede hacer eso."
+
+
 class AdminCannotLeaveError(DomainError):
     message = (
         "El administrador no puede dejar su grupo: sin vos, ¿quién invita a los demás? "

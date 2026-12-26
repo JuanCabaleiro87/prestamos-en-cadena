@@ -34,7 +34,7 @@
 - [x] 5.2 TDD: tests de integración de `POST`, `GET` y `PATCH` de `/api/groups` (201, 422 con datos inválidos, listado propio, detalle, edición solo del administrador) en rojo, y el router `groups` en verde, incluido en el router protegido.
 - [x] 5.3 TDD: tests de integración de la búsqueda y las invitaciones del grupo (candidatos, invitar, 404 y 409, pendientes, cancelar y cancelar algo ya respondido) en rojo, y los endpoints en verde.
 - [x] 5.4 TDD: tests de integración de `/api/invitations` (listar las propias, aceptar, rechazar, 404 para una ajena, 409 para una ya respondida) en rojo, y el router `invitations` en verde.
-- [ ] 5.5 TDD: tests de integración de quitar y salir (204, el administrador no puede, el miembro deja de ver el grupo, y con `ItemsInPlay` reemplazado por un fake en `True` responde 409) en rojo, y los endpoints en verde.
+- [x] 5.5 TDD: tests de integración de quitar y salir (204, el administrador no puede, el miembro deja de ver el grupo, y con `ItemsInPlay` reemplazado por un fake en `True` responde 409) en rojo, y los endpoints en verde.
 - [ ] 5.6 TDD: tests de concurrencia contra la base real con `asyncio.gather` (dos invitaciones simultáneas al mismo usuario: un 201 y un 409; aceptar y cancelar a la vez: un éxito, un 409 y la membresía solo si ganó la aceptación) en rojo, y los ajustes necesarios en verde.
 - [ ] 5.7 Verificar que `test_protected_routes` sigue en verde sin agregar rutas públicas, y que el OpenAPI documenta los códigos 403, 404 y 409 de cada endpoint. Correr `just api-generate` y commitear los dos archivos.
 

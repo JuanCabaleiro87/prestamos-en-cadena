@@ -62,3 +62,7 @@ class Invitation:
         if self.status.is_final:
             raise InvitationNotPendingError
         return replace(self, status=status, responded_at=now)
+
+
+class AlreadyInvitedError(DomainError):
+    message = "Ya tiene una invitación pendiente a este grupo."

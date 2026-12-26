@@ -4,13 +4,18 @@ Cada fake cumple su puerto por estructura (tienen los mismos métodos), sin here
 Al final del archivo, pyright verifica que de verdad lo cumplen.
 """
 
-from dataclasses import replace
+from collections.abc import Callable
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
+from prestamos.domain.groups import Group, Membership
+from prestamos.domain.invitations import AlreadyInvitedError, Invitation, InvitationStatus
 from prestamos.domain.sessions import SESSION_DURATION
 from prestamos.domain.users import User, UsernameTakenError
 from prestamos.ports.clock import Clock
+from prestamos.ports.groups import GroupRepository, GroupSummary, ItemsInPlay, MemberView
+from prestamos.ports.invitations import InvitationRepository, PendingInvitation
 from prestamos.ports.security import PasswordHasher, SessionTokens
 from prestamos.ports.users import UserRepository
 
@@ -18,9 +23,41 @@ from prestamos.ports.users import UserRepository
 NOW = datetime(2026, 12, 23, 18, 30, tzinfo=UTC)
 
 
+@dataclass
+class InMemoryDatabase:
+    """Las "tablas" que comparten los repositorios en memoria.
+
+    Como en la base real, un repositorio puede consultar datos de otro: la búsqueda de
+    candidatos, por ejemplo, mira las membresías y las invitaciones.
+    """
+
+    users: dict[UUID, User] = field(default_factory=dict[UUID, User])
+    groups: dict[UUID, Group] = field(default_factory=dict[UUID, Group])
+    memberships: dict[tuple[UUID, UUID], Membership] = field(
+        default_factory=dict[tuple[UUID, UUID], Membership]
+    )
+    invitations: dict[UUID, Invitation] = field(default_factory=dict[UUID, Invitation])
+
+    def is_member(self, group_id: UUID, user_id: UUID) -> bool:
+        return (group_id, user_id) in self.memberships
+
+    def pending_invitation(self, group_id: UUID, user_id: UUID) -> Invitation | None:
+        return next(
+            (
+                invitation
+                for invitation in self.invitations.values()
+                if invitation.group_id == group_id
+                and invitation.invitee_id == user_id
+                and invitation.status is InvitationStatus.PENDING
+            ),
+            None,
+        )
+
+
 class InMemoryUserRepository:
-    def __init__(self) -> None:
-        self.users: dict[UUID, User] = {}
+    def __init__(self, db: InMemoryDatabase | None = None) -> None:
+        self.db = db or InMemoryDatabase()
+        self.users = self.db.users
 
     async def get_by_id(self, user_id: UUID) -> User | None:
         return self.users.get(user_id)
@@ -28,10 +65,118 @@ class InMemoryUserRepository:
     async def get_by_username(self, username: str) -> User | None:
         return next((user for user in self.users.values() if user.username == username), None)
 
+    async def search_candidates(self, group_id: UUID, text: str, limit: int) -> list[User]:
+        matches = sorted(
+            (
+                user
+                for user in self.users.values()
+                if text in user.username
+                and not self.db.is_member(group_id, user.id)
+                and self.db.pending_invitation(group_id, user.id) is None
+            ),
+            key=lambda user: user.username,
+        )
+        return matches[:limit]
+
     async def add(self, user: User) -> None:
         if await self.get_by_username(user.username):
             raise UsernameTakenError
         self.users[user.id] = replace(user)
+
+
+class InMemoryGroupRepository:
+    def __init__(self, db: InMemoryDatabase) -> None:
+        self.db = db
+
+    async def add(self, group: Group) -> None:
+        self.db.groups[group.id] = group
+
+    async def update(self, group: Group) -> None:
+        self.db.groups[group.id] = group
+
+    async def get(self, group_id: UUID) -> Group | None:
+        return self.db.groups.get(group_id)
+
+    async def list_for_member(self, user_id: UUID) -> list[GroupSummary]:
+        summaries = [
+            GroupSummary(
+                group=group,
+                is_admin=group.admin_id == user_id,
+                member_count=sum(1 for gid, _ in self.db.memberships if gid == group.id),
+            )
+            for group in self.db.groups.values()
+            if self.db.is_member(group.id, user_id)
+        ]
+        return sorted(summaries, key=lambda summary: summary.group.name)
+
+    async def get_membership(self, group_id: UUID, user_id: UUID) -> Membership | None:
+        return self.db.memberships.get((group_id, user_id))
+
+    async def list_members(self, group_id: UUID) -> list[MemberView]:
+        members = [
+            MemberView(
+                user_id=membership.user_id,
+                username=self.db.users[membership.user_id].username,
+                joined_at=membership.joined_at,
+            )
+            for membership in self.db.memberships.values()
+            if membership.group_id == group_id
+        ]
+        return sorted(members, key=lambda member: member.joined_at)
+
+    async def add_member(self, membership: Membership) -> None:
+        self.db.memberships[(membership.group_id, membership.user_id)] = membership
+
+    async def remove_member(self, group_id: UUID, user_id: UUID) -> None:
+        self.db.memberships.pop((group_id, user_id), None)
+
+
+class InMemoryInvitationRepository:
+    def __init__(self, db: InMemoryDatabase) -> None:
+        self.db = db
+
+    async def add(self, invitation: Invitation) -> None:
+        if self.db.pending_invitation(invitation.group_id, invitation.invitee_id):
+            raise AlreadyInvitedError
+        self.db.invitations[invitation.id] = invitation
+
+    async def get_for_update(self, invitation_id: UUID) -> Invitation | None:
+        return self.db.invitations.get(invitation_id)
+
+    async def save(self, invitation: Invitation) -> None:
+        self.db.invitations[invitation.id] = invitation
+
+    async def list_pending_for_group(self, group_id: UUID) -> list[PendingInvitation]:
+        return self._pending(lambda invitation: invitation.group_id == group_id)
+
+    async def list_pending_for_invitee(self, user_id: UUID) -> list[PendingInvitation]:
+        return self._pending(lambda invitation: invitation.invitee_id == user_id)
+
+    def _pending(self, matches: Callable[[Invitation], bool]) -> list[PendingInvitation]:
+        pending = [
+            PendingInvitation(
+                id=invitation.id,
+                group_id=invitation.group_id,
+                group_name=self.db.groups[invitation.group_id].name,
+                invitee_id=invitation.invitee_id,
+                invitee_username=self.db.users[invitation.invitee_id].username,
+                invited_by_username=self.db.users[invitation.invited_by].username,
+                created_at=invitation.created_at,
+            )
+            for invitation in self.db.invitations.values()
+            if invitation.status is InvitationStatus.PENDING and matches(invitation)
+        ]
+        return sorted(pending, key=lambda invitation: invitation.created_at)
+
+
+class FakeItemsInPlay:
+    """Responde que hay objetos en juego para los pares (grupo, usuario) que se marcan."""
+
+    def __init__(self) -> None:
+        self.in_play: set[tuple[UUID, UUID]] = set()
+
+    async def has_items_in_play(self, group_id: UUID, user_id: UUID) -> bool:
+        return (group_id, user_id) in self.in_play
 
 
 class FakePasswordHasher:
@@ -83,6 +228,23 @@ class FixedClock:
 
 def fakes_match_their_ports(
     now: datetime,
-) -> tuple[UserRepository, PasswordHasher, SessionTokens, Clock]:
+) -> tuple[
+    UserRepository,
+    PasswordHasher,
+    SessionTokens,
+    Clock,
+    GroupRepository,
+    InvitationRepository,
+    ItemsInPlay,
+]:
     """No se llama nunca: pyright falla acá si un fake deja de cumplir su puerto."""
-    return InMemoryUserRepository(), FakePasswordHasher(), FakeSessionTokens(), FixedClock(now)
+    db = InMemoryDatabase()
+    return (
+        InMemoryUserRepository(db),
+        FakePasswordHasher(),
+        FakeSessionTokens(),
+        FixedClock(now),
+        InMemoryGroupRepository(db),
+        InMemoryInvitationRepository(db),
+        FakeItemsInPlay(),
+    )

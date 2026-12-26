@@ -32,6 +32,11 @@ class SqlAlchemyUserRepository:
         )
         return _to_domain(record) if record else None
 
+    async def search_candidates(self, group_id: UUID, text: str, limit: int) -> list[User]:
+        # Provisorio: la consulta llega con sus tests de integración en la tarea 4.4 del
+        # cambio grupos-y-membresias, cuando existan las tablas de grupos e invitaciones.
+        raise NotImplementedError
+
     async def add(self, user: User) -> None:
         try:
             # Un savepoint: si el insert falla, se revierte solo el insert y la transacción

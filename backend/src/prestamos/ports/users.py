@@ -13,6 +13,13 @@ class UserRepository(Protocol):
 
     async def get_by_username(self, username: str) -> User | None: ...
 
+    async def search_candidates(self, group_id: UUID, text: str, limit: int) -> list[User]:
+        """Usuarios cuyo nombre contiene `text` (literal, ya en minúsculas), por nombre.
+
+        Excluye a los miembros del grupo y a quienes tienen una invitación pendiente.
+        """
+        ...
+
     async def add(self, user: User) -> None:
         """Guarda una cuenta nueva.
 

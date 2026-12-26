@@ -10,6 +10,7 @@ from tests.fakes import (
     NOW,
     FakeItemsInPlay,
     FakePasswordHasher,
+    Fakes,
     FakeSessionTokens,
     FixedClock,
     InMemoryDatabase,
@@ -57,3 +58,20 @@ def tokens() -> FakeSessionTokens:
 @pytest.fixture
 def clock() -> FixedClock:
     return FixedClock(NOW)
+
+
+@pytest.fixture
+def fakes(
+    users: InMemoryUserRepository,
+    groups: InMemoryGroupRepository,
+    invitations: InMemoryInvitationRepository,
+    items_in_play: FakeItemsInPlay,
+    clock: FixedClock,
+) -> Fakes:
+    return Fakes(
+        users=users,
+        groups=groups,
+        invitations=invitations,
+        items_in_play=items_in_play,
+        clock=clock,
+    )

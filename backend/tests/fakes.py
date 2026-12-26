@@ -255,3 +255,14 @@ async def add_user(users: InMemoryUserRepository, username: str) -> User:
     user = User(id=uuid7(), username=username, password_hash=f"hash-de-{username}", created_at=NOW)
     await users.add(user)
     return user
+
+
+@dataclass
+class Fakes:
+    """Todos los fakes de un test de casos de uso, sobre la misma base en memoria."""
+
+    users: InMemoryUserRepository
+    groups: InMemoryGroupRepository
+    invitations: InMemoryInvitationRepository
+    items_in_play: FakeItemsInPlay
+    clock: FixedClock

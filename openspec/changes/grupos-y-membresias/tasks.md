@@ -3,7 +3,7 @@
 ## 1. Dominio (sin base)
 
 - [x] 1.1 TDD: tests de `normalize_group_name` y `normalize_group_description` (quitan espacios, largos 3 a 50 y hasta 300, descripción vacía como `None`) en rojo, y `domain/groups.py` con `Group`, `Membership`, las constantes y los errores en verde.
-- [ ] 1.2 TDD: tests de `ensure_can_leave` (el administrador no puede, un miembro sí) y `ensure_nothing_in_play` (con y sin objetos en juego) en rojo, y las reglas con `AdminCannotLeaveError` y `MemberHasItemsInPlayError` en verde.
+- [x] 1.2 TDD: tests de `ensure_can_leave` (el administrador no puede, un miembro sí) y `ensure_nothing_in_play` (con y sin objetos en juego) en rojo, y las reglas con `AdminCannotLeaveError` y `MemberHasItemsInPlayError` en verde.
 - [ ] 1.3 TDD: tests de la máquina de estados de `Invitation` (`accept`, `reject` y `cancel` desde `PENDING` registran `responded_at`; cualquier transición desde un estado final lanza `InvitationNotPendingError`; la original no cambia) en rojo, y `domain/invitations.py` en verde.
 
 ## 2. Puertos y casos de uso de grupos

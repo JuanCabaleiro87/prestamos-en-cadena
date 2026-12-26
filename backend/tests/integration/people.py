@@ -5,9 +5,15 @@ El fixture `sign_up` (en `conftest.py`) los crea.
 
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from uuid import UUID
 
+from fastapi import status
 from httpx import AsyncClient
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
+
+from prestamos.adapters.persistence.groups import SqlAlchemyGroupRepository
+from prestamos.domain.groups import Membership
 
 
 @dataclass(frozen=True)
@@ -20,3 +26,22 @@ class Person:
 
 
 type SignUp = Callable[[str], Awaitable[Person]]
+
+
+async def join(engine: AsyncEngine, group_id: UUID, person: Person) -> None:
+    """Hace miembro a `person` directo en la base, sin pasar por las invitaciones."""
+    async with AsyncSession(engine) as session, session.begin():
+        await SqlAlchemyGroupRepository(session).add_member(
+            Membership(group_id=group_id, user_id=person.id, joined_at=datetime.now(UTC))
+        )
+
+
+async def create_group(
+    person: Person, name: str = "Taller", description: str | None = None
+) -> UUID:
+    """Crea un grupo por la API y devuelve su id."""
+    response = await person.client.post(
+        "/api/groups", json={"name": name, "description": description}
+    )
+    assert response.status_code == status.HTTP_201_CREATED, response.text
+    return UUID(response.json()["id"])

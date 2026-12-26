@@ -63,3 +63,33 @@ def normalize_group_description(raw: str | None) -> str | None:
     if len(description) > GROUP_DESCRIPTION_MAX_LENGTH:
         raise InvalidGroupDescriptionError
     return description or None
+
+
+class AdminCannotLeaveError(DomainError):
+    message = (
+        "El administrador no puede dejar su grupo: sin vos, ¿quién invita a los demás? "
+        "(Por ahora no se puede pasar la administración a otro.)"
+    )
+
+
+class MemberHasItemsInPlayError(DomainError):
+    message = (
+        "Primero hay que devolver todo: no se puede dejar el grupo con objetos de otros "
+        "en tu poder ni con objetos propios prestados."
+    )
+
+
+def ensure_can_leave(group: Group, user_id: UUID) -> None:
+    """El administrador no puede salir de su grupo ni quitarse a sí mismo (RN-08a)."""
+    if user_id == group.admin_id:
+        raise AdminCannotLeaveError
+
+
+def ensure_nothing_in_play(*, has_items_in_play: bool) -> None:
+    """No se deja un grupo con objetos de otros en tu poder ni propios prestados (RN-08).
+
+    Se aplica al salir y al ser quitado. Qué cuenta como objeto en juego lo decide el
+    puerto `ItemsInPlay`; acá solo vive la regla.
+    """
+    if has_items_in_play:
+        raise MemberHasItemsInPlayError

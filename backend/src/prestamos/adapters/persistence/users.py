@@ -2,11 +2,12 @@
 
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import exists, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from prestamos.adapters.persistence.models import UserRecord
+from prestamos.adapters.persistence.models import InvitationRecord, MembershipRecord, UserRecord
+from prestamos.domain.invitations import InvitationStatus
 from prestamos.domain.users import User, UsernameTakenError
 
 # Nombre que la convención de `database.py` le da al índice único de `users.username`.
@@ -31,6 +32,25 @@ class SqlAlchemyUserRepository:
             select(UserRecord).where(UserRecord.username == username)
         )
         return _to_domain(record) if record else None
+
+    async def search_candidates(self, group_id: UUID, text: str, limit: int) -> list[User]:
+        is_member = exists().where(
+            MembershipRecord.group_id == group_id, MembershipRecord.user_id == UserRecord.id
+        )
+        is_invited = exists().where(
+            InvitationRecord.group_id == group_id,
+            InvitationRecord.invitee_id == UserRecord.id,
+            InvitationRecord.status == InvitationStatus.PENDING,
+        )
+        records = await self._session.scalars(
+            select(UserRecord)
+            # `autoescape` escapa `%`, `_` y el carácter de escape: el texto se busca
+            # literal, y "a_b" no encuentra "axb". Los nombres ya están en minúsculas.
+            .where(UserRecord.username.contains(text, autoescape=True), ~is_member, ~is_invited)
+            .order_by(UserRecord.username)
+            .limit(limit)
+        )
+        return [_to_domain(record) for record in records]
 
     async def add(self, user: User) -> None:
         try:

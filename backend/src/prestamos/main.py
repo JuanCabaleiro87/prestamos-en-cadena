@@ -13,7 +13,10 @@ from prestamos.adapters.http.auth import public_router as auth_public_router
 from prestamos.adapters.http.auth import router as auth_router
 from prestamos.adapters.http.dependencies import current_user
 from prestamos.adapters.http.errors import error_responses, install_error_handlers
+from prestamos.adapters.http.groups import router as groups_router
 from prestamos.adapters.http.health import router as health_router
+from prestamos.adapters.http.memberships import group_router as memberships_group_router
+from prestamos.adapters.http.memberships import invitations_router
 from prestamos.adapters.http.rate_limit import general_rate_limit, install_rate_limiter
 from prestamos.adapters.http.request_logging import RequestLoggingMiddleware
 from prestamos.adapters.http.security_headers import SecurityHeadersMiddleware
@@ -77,6 +80,9 @@ def build_api_router() -> APIRouter:
         ),
     )
     protected.include_router(auth_router)
+    protected.include_router(groups_router)
+    protected.include_router(memberships_group_router)
+    protected.include_router(invitations_router)
 
     limited = APIRouter(
         dependencies=[Depends(general_rate_limit)],

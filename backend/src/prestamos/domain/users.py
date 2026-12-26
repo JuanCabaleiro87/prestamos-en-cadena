@@ -70,3 +70,7 @@ def validate_password(raw: str) -> None:
     """Valida el largo de la contraseña. No hay reglas de composición."""
     if not PASSWORD_MIN_LENGTH <= len(raw) <= PASSWORD_MAX_LENGTH:
         raise InvalidPasswordError
+
+
+class UserNotFoundError(DomainError):
+    message = "No existe ningún usuario con ese nombre."

@@ -16,12 +16,14 @@ from pydantic import BaseModel, ConfigDict, Field
 from prestamos.adapters.http.auth import UserResponse
 from prestamos.adapters.http.dependencies import AdminGroup, CurrentUser, Memberships
 from prestamos.adapters.http.errors import error_responses
-from prestamos.adapters.http.groups import NOT_THE_ADMIN
+from prestamos.adapters.http.groups import NOT_THE_ADMIN, GroupResponse
 from prestamos.application.memberships import (
+    accept_invitation,
     cancel_invitation,
     invite_user,
     list_group_invitations,
     list_my_invitations,
+    reject_invitation,
     search_candidates,
 )
 from prestamos.domain.invitations import Invitation, InvitationStatus
@@ -149,3 +151,30 @@ async def my_invitations(user: CurrentUser, ports: Memberships) -> list[PendingI
         PendingInvitationResponse.from_pending(p)
         for p in await list_my_invitations(user, ports=ports)
     ]
+
+
+ANSWER_ERRORS = {
+    status.HTTP_404_NOT_FOUND: "La invitación no existe, o no es para mí.",
+    status.HTTP_409_CONFLICT: "La invitación ya fue respondida o cancelada.",
+}
+
+
+@invitations_router.post(
+    "/{invitation_id}/accept",
+    summary="Aceptar una invitación",
+    responses=error_responses(ANSWER_ERRORS),
+)
+async def accept(invitation_id: UUID, user: CurrentUser, ports: Memberships) -> GroupResponse:
+    """Paso a ser miembro del grupo, que se devuelve."""
+    group = await accept_invitation(invitation_id, user, ports=ports)
+    return GroupResponse.from_group(group)
+
+
+@invitations_router.post(
+    "/{invitation_id}/reject",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Rechazar una invitación",
+    responses=error_responses(ANSWER_ERRORS),
+)
+async def reject(invitation_id: UUID, user: CurrentUser, ports: Memberships) -> None:
+    await reject_invitation(invitation_id, user, ports=ports)

@@ -4,17 +4,41 @@ Los que reciben un `Group` ya autorizado (por ejemplo, con `get_admin_group`) no
 verificar quién es el usuario: eso lo garantiza quien los llama.
 """
 
+from dataclasses import dataclass
+from uuid import UUID, uuid7
+
 from prestamos.domain.groups import Group
 from prestamos.domain.invitations import (
     CANDIDATE_SEARCH_LIMIT,
     CANDIDATE_SEARCH_MIN_LENGTH,
+    AlreadyMemberError,
+    Invitation,
+    InvitationNotFoundError,
+    InvitationStatus,
     SearchTextTooShortError,
 )
-from prestamos.domain.users import User
+from prestamos.domain.users import InvalidUsernameError, User, UserNotFoundError, normalize_username
+from prestamos.ports.clock import Clock
+from prestamos.ports.groups import GroupRepository, ItemsInPlay
+from prestamos.ports.invitations import InvitationRepository
 from prestamos.ports.users import UserRepository
 
 
-async def search_candidates(group: Group, text: str, *, users: UserRepository) -> list[User]:
+@dataclass(frozen=True)
+class MembershipPorts:
+    """Los puertos que usan los casos de uso de membresías, en un solo parámetro.
+
+    Son muchos para pasarlos de a uno (Ruff permite hasta 5 parámetros por función).
+    """
+
+    users: UserRepository
+    groups: GroupRepository
+    invitations: InvitationRepository
+    items_in_play: ItemsInPlay
+    clock: Clock
+
+
+async def search_candidates(group: Group, text: str, *, ports: MembershipPorts) -> list[User]:
     """Usuarios para invitar a `group` cuyo nombre contiene `text`, sin distinguir mayúsculas.
 
     No incluye a los miembros (el administrador también lo es) ni a quienes ya tienen una
@@ -23,4 +47,47 @@ async def search_candidates(group: Group, text: str, *, users: UserRepository) -
     normalized = text.strip().lower()
     if len(normalized) < CANDIDATE_SEARCH_MIN_LENGTH:
         raise SearchTextTooShortError
-    return await users.search_candidates(group.id, normalized, CANDIDATE_SEARCH_LIMIT)
+    return await ports.users.search_candidates(group.id, normalized, CANDIDATE_SEARCH_LIMIT)
+
+
+async def invite_user(
+    group: Group,
+    username: str,
+    inviter: User,
+    *,
+    ports: MembershipPorts,
+) -> Invitation:
+    """Invita a `username` a un grupo que `inviter` administra.
+
+    Lanza `UserNotFoundError` si no existe, `AlreadyMemberError` si ya es miembro y
+    `AlreadyInvitedError` (desde el repositorio) si ya tiene una invitación pendiente.
+    """
+    try:
+        invitee = await ports.users.get_by_username(normalize_username(username))
+    except InvalidUsernameError:
+        invitee = None
+    if invitee is None:
+        raise UserNotFoundError
+    if await ports.groups.get_membership(group.id, invitee.id) is not None:
+        raise AlreadyMemberError
+    invitation = Invitation(
+        id=uuid7(),
+        group_id=group.id,
+        invitee_id=invitee.id,
+        invited_by=inviter.id,
+        status=InvitationStatus.PENDING,
+        created_at=ports.clock.now(),
+        responded_at=None,
+    )
+    # Si ya hay una pendiente, decide el repositorio (el índice único de la base), así
+    # dos invitaciones simultáneas no pasan las dos.
+    await ports.invitations.add(invitation)
+    return invitation
+
+
+async def cancel_invitation(group: Group, invitation_id: UUID, *, ports: MembershipPorts) -> None:
+    """Cancela una invitación pendiente de un grupo que el usuario administra."""
+    invitation = await ports.invitations.get_for_update(invitation_id)
+    if invitation is None or invitation.group_id != group.id:
+        raise InvitationNotFoundError
+    await ports.invitations.save(invitation.cancel(ports.clock.now()))

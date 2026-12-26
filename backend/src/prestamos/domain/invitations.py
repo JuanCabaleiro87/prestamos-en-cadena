@@ -74,3 +74,13 @@ class Invitation:
 
 class AlreadyInvitedError(DomainError):
     message = "Ya tiene una invitación pendiente a este grupo."
+
+
+class AlreadyMemberError(DomainError):
+    message = "Ya es miembro del grupo."
+
+
+class InvitationNotFoundError(DomainError):
+    """La invitación no existe, o no es para quien la pide: para él es lo mismo."""
+
+    message = "Esa invitación no existe."

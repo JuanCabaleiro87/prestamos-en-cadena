@@ -6,6 +6,7 @@ comparten la base.
 
 import pytest
 
+from prestamos.application.memberships import MembershipPorts
 from tests.fakes import (
     NOW,
     FakeItemsInPlay,
@@ -74,4 +75,15 @@ def fakes(
         invitations=invitations,
         items_in_play=items_in_play,
         clock=clock,
+    )
+
+
+@pytest.fixture
+def ports(fakes: Fakes) -> MembershipPorts:
+    return MembershipPorts(
+        users=fakes.users,
+        groups=fakes.groups,
+        invitations=fakes.invitations,
+        items_in_play=fakes.items_in_play,
+        clock=fakes.clock,
     )

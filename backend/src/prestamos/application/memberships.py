@@ -7,7 +7,7 @@ verificar quién es el usuario: eso lo garantiza quien los llama.
 from dataclasses import dataclass
 from uuid import UUID, uuid7
 
-from prestamos.domain.groups import Group
+from prestamos.domain.groups import Group, GroupNotFoundError, Membership
 from prestamos.domain.invitations import (
     CANDIDATE_SEARCH_LIMIT,
     CANDIDATE_SEARCH_MIN_LENGTH,
@@ -20,7 +20,7 @@ from prestamos.domain.invitations import (
 from prestamos.domain.users import InvalidUsernameError, User, UserNotFoundError, normalize_username
 from prestamos.ports.clock import Clock
 from prestamos.ports.groups import GroupRepository, ItemsInPlay
-from prestamos.ports.invitations import InvitationRepository
+from prestamos.ports.invitations import InvitationRepository, PendingInvitation
 from prestamos.ports.users import UserRepository
 
 
@@ -91,3 +91,42 @@ async def cancel_invitation(group: Group, invitation_id: UUID, *, ports: Members
     if invitation is None or invitation.group_id != group.id:
         raise InvitationNotFoundError
     await ports.invitations.save(invitation.cancel(ports.clock.now()))
+
+
+async def list_my_invitations(user: User, *, ports: MembershipPorts) -> list[PendingInvitation]:
+    """Las invitaciones pendientes que recibió `user`."""
+    return await ports.invitations.list_pending_for_invitee(user.id)
+
+
+async def accept_invitation(invitation_id: UUID, user: User, *, ports: MembershipPorts) -> Group:
+    """Acepta una invitación de `user`: pasa a ser miembro del grupo, que se devuelve."""
+    invitation = await _get_own_invitation(invitation_id, user, ports=ports)
+    now = ports.clock.now()
+    await ports.invitations.save(invitation.accept(now))
+    await ports.groups.add_member(
+        Membership(group_id=invitation.group_id, user_id=user.id, joined_at=now)
+    )
+    group = await ports.groups.get(invitation.group_id)
+    if group is None:  # No pasa: la invitación tiene una FK al grupo, y los grupos no se borran.
+        raise GroupNotFoundError
+    return group
+
+
+async def reject_invitation(invitation_id: UUID, user: User, *, ports: MembershipPorts) -> None:
+    """Rechaza una invitación de `user`. No pasa a ser miembro."""
+    invitation = await _get_own_invitation(invitation_id, user, ports=ports)
+    await ports.invitations.save(invitation.reject(ports.clock.now()))
+
+
+async def _get_own_invitation(
+    invitation_id: UUID, user: User, *, ports: MembershipPorts
+) -> Invitation:
+    """La invitación bloqueada hasta el final de la transacción, si es para `user`.
+
+    Una invitación para otro no existe para él (`InvitationNotFoundError`). El bloqueo
+    hace que aceptar y cancelar a la vez no resuelvan los dos la misma invitación.
+    """
+    invitation = await ports.invitations.get_for_update(invitation_id)
+    if invitation is None or invitation.invitee_id != user.id:
+        raise InvitationNotFoundError
+    return invitation

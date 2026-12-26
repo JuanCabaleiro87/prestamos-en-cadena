@@ -17,6 +17,8 @@ import { Button } from '@/components/ui/button';
 interface ConfirmDialogProps {
   /** Texto del botón que abre la confirmación. */
   trigger: string;
+  /** Nombre accesible del botón, si el texto solo no alcanza (por ejemplo, "Quitar a lucia"). */
+  triggerLabel?: string;
   title: string;
   description: string;
   /** Texto del botón que confirma. */
@@ -28,6 +30,7 @@ interface ConfirmDialogProps {
 /** Un botón que pide confirmación antes de hacer algo que no se deshace solo. */
 export function ConfirmDialog({
   trigger,
+  triggerLabel,
   title,
   description,
   confirm,
@@ -37,7 +40,11 @@ export function ConfirmDialog({
   const [open, setOpen] = useState(false);
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger render={<Button variant="outline" size="sm" disabled={disabled} />}>
+      <AlertDialogTrigger
+        render={
+          <Button variant="outline" size="sm" disabled={disabled} aria-label={triggerLabel} />
+        }
+      >
         {trigger}
       </AlertDialogTrigger>
       <AlertDialogContent>

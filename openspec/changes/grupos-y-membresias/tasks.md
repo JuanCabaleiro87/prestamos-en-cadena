@@ -43,7 +43,7 @@
 - [x] 6.1 Leer en `node_modules/next/dist/docs/` cómo se leen los parámetros de una ruta dinámica en Next 16. Agregar el `AlertDialog` de shadcn con el CLI, y las reglas de zod del grupo en `lib/groups/`.
 - [x] 6.2 TDD con MSW: tests de la página inicial (lista de grupos con marca de administrador y cantidad de miembros, estado vacío, enlace a crear) en rojo, y la página en verde.
 - [x] 6.3 TDD: tests del formulario de grupo nuevo (errores junto a cada campo sin enviar el pedido, envío válido que lleva a `/grupos/{id}`, error del backend) en rojo, y `/grupos/nuevo` en verde.
-- [ ] 6.4 TDD: tests de la página del grupo como miembro común (miembros, botón para salir con confirmación que lleva a `/`, mensaje del backend si no puede salir, 404 con el mensaje de grupo inexistente) en rojo, y `/grupos/[id]` en verde.
+- [x] 6.4 TDD: tests de la página del grupo como miembro común (miembros, botón para salir con confirmación que lleva a `/`, mensaje del backend si no puede salir, 404 con el mensaje de grupo inexistente) en rojo, y `/grupos/[id]` en verde.
 - [ ] 6.5 TDD: tests de la página del grupo como administrador (editar nombre y descripción, buscar desde 2 caracteres, invitar, ver y cancelar pendientes, quitar con confirmación) en rojo, y las secciones de administración en verde.
 - [ ] 6.6 TDD: tests de `/invitaciones` (lista, aceptar, rechazar, estado vacío) y del enlace del encabezado con la cantidad de pendientes en rojo, y la página y el enlace en verde.
 

@@ -16,7 +16,7 @@
 ## 3. Casos de uso de membresías
 
 - [x] 3.1 TDD: tests de `search_candidates` (texto de menos de 2 caracteres, hasta 10, excluye al administrador, a los miembros y a los invitados pendientes) con fakes en rojo, y el caso de uso en verde.
-- [ ] 3.2 TDD: tests de `invite_user` (usuario inexistente, ya miembro, ya invitado, invitación creada, volver a invitar después de un rechazo) y `cancel_invitation` (pendiente, ya respondida, de otro grupo) en rojo, y los casos de uso en verde.
+- [x] 3.2 TDD: tests de `invite_user` (usuario inexistente, ya miembro, ya invitado, invitación creada, volver a invitar después de un rechazo) y `cancel_invitation` (pendiente, ya respondida, de otro grupo) en rojo, y los casos de uso en verde.
 - [ ] 3.3 TDD: tests de `list_my_invitations`, `accept_invitation` (pasa a ser miembro; invitación ajena da `InvitationNotFoundError`; ya respondida da `InvitationNotPendingError`) y `reject_invitation` en rojo, y los casos de uso en verde.
 - [ ] 3.4 TDD: tests de `remove_member` y `leave_group` (sin objetos en juego; el administrador no puede salir ni quitarse; con el fake de `ItemsInPlay` en `True` se rechaza; quitar a alguien que no es miembro da `MemberNotFoundError`) en rojo, y los casos de uso en verde.
 

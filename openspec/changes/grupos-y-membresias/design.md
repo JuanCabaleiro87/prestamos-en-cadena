@@ -78,7 +78,7 @@ En `dependencies.py` se envuelven como dependencias que leen el `group_id` de la
 
 Los listados devuelven dataclasses de lectura (`GroupSummary`, `MemberView`, `PendingInvitation`), no las entidades, porque juntan datos de varias tablas.
 
-**Casos de uso (`application/groups.py` y `application/memberships.py`).** Siguen la forma del cambio 1, funciones `async` con los puertos por nombre:
+**Casos de uso (`application/groups.py` y `application/memberships.py`).** Siguen la forma del cambio 1, funciones `async` con los puertos por nombre. Los de membresías usan hasta cinco puertos, más que el máximo de parámetros que permite Ruff (PLR0913), así que los reciben agrupados en un dataclass `MembershipPorts` (`users`, `groups`, `invitations`, `items_in_play` y `clock`) como `ports=`. Es el equivalente en la aplicación de `AuthPorts` en la capa HTTP. (Decidido al aplicar.)
 
 - `create_group`, `list_my_groups`, `get_group_detail` y `edit_group`.
 - `search_candidates`, `invite_user`, `list_group_invitations` y `cancel_invitation`.

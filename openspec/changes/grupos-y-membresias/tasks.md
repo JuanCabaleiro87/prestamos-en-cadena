@@ -49,6 +49,6 @@
 
 ## 7. Cierre
 
-- [ ] 7.1 Escribir el ADR 0005: autorización por recurso con dependencias, y 404 para el que no es miembro frente a 403 para el miembro común.
+- [x] 7.1 Escribir el ADR 0005: autorización por recurso con dependencias, y 404 para el que no es miembro frente a 403 para el miembro común.
 - [ ] 7.2 Probar a mano el flujo con dos usuarios y los dos servidores: crear un grupo, buscar e invitar, aceptar desde la otra cuenta, ver el grupo desde las dos, que el miembro común no vea la administración, salir, volver a invitar, rechazar y quitar. Borrar las cuentas de prueba al terminar.
 - [ ] 7.3 Actualizar `CLAUDE.md` (`MemberGroup` y `AdminGroup`, el puerto `ItemsInPlay` pendiente del cambio 4) y agregar al issue del cambio 4 el recordatorio de reemplazar `NoItemsYet`. Correr `openspec validate grupos-y-membresias --strict` y `just check`.

@@ -11,11 +11,12 @@ vi.mock('next/navigation', () => ({ useRouter: () => router }));
 
 const ME_URL = '/api/auth/me';
 
-const signedIn = () =>
+const signedIn = (pendingInvitations: object[] = []) =>
   server.use(
     http.get(ME_URL, () =>
       HttpResponse.json({ id: '0193f0c6-7b3a-7000-8000-000000000001', username: 'juan_99' }),
     ),
+    http.get('/api/invitations', () => HttpResponse.json(pendingInvitations)),
   );
 
 const signedOut = () =>
@@ -55,6 +56,31 @@ describe('SiteHeader', () => {
 
     expect(await screen.findByText('juan_99')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Salir' })).toBeInTheDocument();
+  });
+
+  it('con sesión muestra el enlace a las invitaciones, sin cantidad si no hay', async () => {
+    signedIn();
+    renderWithProviders(<SiteHeader />);
+
+    const link = await screen.findByRole('link', { name: 'Invitaciones' });
+    expect(link).toHaveAttribute('href', '/invitaciones');
+  });
+
+  it('con invitaciones pendientes muestra cuántas son', async () => {
+    signedIn([{ id: 'a' }, { id: 'b' }]);
+    renderWithProviders(<SiteHeader />);
+
+    expect(
+      await screen.findByRole('link', { name: 'Invitaciones (2 pendientes)' }),
+    ).toHaveAttribute('href', '/invitaciones');
+  });
+
+  it('sin sesión no muestra el enlace a las invitaciones', async () => {
+    signedOut();
+    renderWithProviders(<SiteHeader />);
+
+    await screen.findByRole('link', { name: 'Préstamos en cadena' });
+    expect(screen.queryByRole('link', { name: /Invitaciones/ })).not.toBeInTheDocument();
   });
 
   it('"Salir" cierra la sesión y lleva a la pantalla de ingreso', async () => {

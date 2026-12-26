@@ -14,16 +14,18 @@ from fastapi import APIRouter, Query, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from prestamos.adapters.http.auth import UserResponse
-from prestamos.adapters.http.dependencies import AdminGroup, CurrentUser, Memberships
+from prestamos.adapters.http.dependencies import AdminGroup, CurrentUser, MemberGroup, Memberships
 from prestamos.adapters.http.errors import error_responses
-from prestamos.adapters.http.groups import NOT_THE_ADMIN, GroupResponse
+from prestamos.adapters.http.groups import NOT_A_MEMBER, NOT_THE_ADMIN, GroupResponse
 from prestamos.application.memberships import (
     accept_invitation,
     cancel_invitation,
     invite_user,
+    leave_group,
     list_group_invitations,
     list_my_invitations,
     reject_invitation,
+    remove_member,
     search_candidates,
 )
 from prestamos.domain.invitations import Invitation, InvitationStatus
@@ -143,6 +145,41 @@ async def group_invitations(
 )
 async def cancel(invitation_id: UUID, group: AdminGroup, ports: Memberships) -> None:
     await cancel_invitation(group, invitation_id, ports=ports)
+
+
+LEAVE_CONFLICT = {
+    status.HTTP_409_CONFLICT: (
+        "El administrador no puede dejar su grupo, o la persona tiene objetos en juego."
+    )
+}
+
+
+@group_router.delete(
+    "/members/{user_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Quitar a un miembro",
+    responses=error_responses(
+        {
+            **NOT_THE_ADMIN,
+            status.HTTP_404_NOT_FOUND: "El grupo no existe, o esa persona no es miembro.",
+            **LEAVE_CONFLICT,
+        }
+    ),
+)
+async def remove(user_id: UUID, group: AdminGroup, ports: Memberships) -> None:
+    """No se puede quitar a quien tiene objetos en juego en el grupo (RN-08)."""
+    await remove_member(group, user_id, ports=ports)
+
+
+@group_router.post(
+    "/leave",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Salir del grupo",
+    responses=error_responses({**NOT_A_MEMBER, **LEAVE_CONFLICT}),
+)
+async def leave(group: MemberGroup, user: CurrentUser, ports: Memberships) -> None:
+    """El administrador no puede salir (RN-08a), ni nadie con objetos en juego (RN-08)."""
+    await leave_group(group, user, ports=ports)
 
 
 @invitations_router.get("", summary="Mis invitaciones pendientes")

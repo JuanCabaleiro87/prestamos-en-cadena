@@ -1,6 +1,5 @@
 """Repositorio de usuarios contra PostgreSQL."""
 
-from collections.abc import AsyncIterator
 from uuid import uuid7
 
 import pytest
@@ -13,13 +12,6 @@ from tests.fakes import NOW
 
 def make_user(username: str) -> User:
     return User(id=uuid7(), username=username, password_hash="hash", created_at=NOW)
-
-
-@pytest.fixture
-async def session(engine: AsyncEngine) -> AsyncIterator[AsyncSession]:
-    """Una sesión con su transacción, como la de un request; se confirma al terminar."""
-    async with AsyncSession(engine, expire_on_commit=False) as session, session.begin():
-        yield session
 
 
 async def read_back(engine: AsyncEngine, username: str) -> User | None:

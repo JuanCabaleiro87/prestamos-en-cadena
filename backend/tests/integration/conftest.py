@@ -13,7 +13,7 @@ from alembic import command
 from alembic.config import Config
 from fastapi import FastAPI
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncEngine
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from prestamos.adapters.http.dependencies import get_password_hasher
 from prestamos.adapters.persistence.database import create_engine
@@ -53,6 +53,13 @@ async def engine(test_settings: Settings) -> AsyncIterator[AsyncEngine]:
     engine = create_engine(test_settings.database_url)
     yield engine
     await engine.dispose()
+
+
+@pytest.fixture
+async def session(engine: AsyncEngine) -> AsyncIterator[AsyncSession]:
+    """Una sesión con su transacción, como la de un request; se confirma al terminar."""
+    async with AsyncSession(engine, expire_on_commit=False) as session, session.begin():
+        yield session
 
 
 @pytest.fixture(autouse=True)

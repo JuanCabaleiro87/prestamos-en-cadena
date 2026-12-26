@@ -1,6 +1,7 @@
 """Máquina de estados de la invitación (RN-06)."""
 
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC, datetime
 from uuid import UUID
 
@@ -58,7 +59,7 @@ def test_original_invitation_does_not_change(transition: Transition, _: Invitati
 def test_final_statuses_are_final(
     final_status: InvitationStatus, transition: Transition, _: InvitationStatus
 ) -> None:
-    resolved = Invitation(**{**vars(PENDING), "status": final_status, "responded_at": RESPONDED})
+    resolved = replace(PENDING, status=final_status, responded_at=RESPONDED)
 
     with pytest.raises(InvitationNotPendingError):
         transition(resolved, RESPONDED)

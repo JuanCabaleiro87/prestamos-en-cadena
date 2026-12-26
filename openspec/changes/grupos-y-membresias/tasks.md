@@ -11,7 +11,7 @@
 - [x] 2.1 Crear los puertos `GroupRepository`, `InvitationRepository` e `ItemsInPlay`, sumar `search_candidates` a `UserRepository` y agregar sus fakes en memoria a `tests/fakes.py`. Verificar con pyright que cada fake cumple su puerto y que `tests/architecture` sigue en verde.
 - [x] 2.2 TDD: tests de `create_group` (el creador queda como administrador y como miembro, datos normalizados) y `list_my_groups` (solo los propios, con la marca de administrador y la cantidad de miembros, por nombre) en rojo, y los casos de uso en verde.
 - [x] 2.3 TDD: tests de `get_member_group` y `get_admin_group` (no miembro y grupo inexistente dan el mismo `GroupNotFoundError`; miembro común da `NotGroupAdminError`) en rojo, y los casos de uso en verde.
-- [ ] 2.4 TDD: tests de `get_group_detail` (administrador primero, después por fecha de entrada) y `edit_group` (campos ausentes no cambian, `""` borra la descripción, mismas validaciones) en rojo, y los casos de uso en verde.
+- [x] 2.4 TDD: tests de `get_group_detail` (administrador primero, después por fecha de entrada) y `edit_group` (campos ausentes no cambian, `""` borra la descripción, mismas validaciones) en rojo, y los casos de uso en verde.
 
 ## 3. Casos de uso de membresías
 

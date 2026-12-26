@@ -13,10 +13,10 @@ async def test_creator_becomes_admin_and_first_member(
     juan = await add_user(users, "juan")
 
     group = await create_group(
-        " Los del taller ", "  Herramientas del barrio ", juan, groups=groups, clock=clock
+        " Los del workshop ", "  Herramientas del barrio ", juan, groups=groups, clock=clock
     )
 
-    assert group.name == "Los del taller"
+    assert group.name == "Los del workshop"
     assert group.description == "Herramientas del barrio"
     assert group.admin_id == juan.id
     assert group.created_at == NOW
@@ -52,16 +52,16 @@ async def test_lists_only_my_groups_by_name_with_my_role(
 ) -> None:
     juan = await add_user(users, "juan")
     lucia = await add_user(users, "lucia")
-    taller = await create_group("Taller", None, juan, groups=groups, clock=clock)
-    biblioteca = await create_group("Biblioteca", None, lucia, groups=groups, clock=clock)
+    workshop = await create_group("Taller", None, juan, groups=groups, clock=clock)
+    library = await create_group("Biblioteca", None, lucia, groups=groups, clock=clock)
     await create_group("Ajeno", None, lucia, groups=groups, clock=clock)
-    await groups.add_member(Membership(group_id=biblioteca.id, user_id=juan.id, joined_at=NOW))
+    await groups.add_member(Membership(group_id=library.id, user_id=juan.id, joined_at=NOW))
 
     summaries = await list_my_groups(juan, groups=groups)
 
     assert [(s.group.id, s.is_admin, s.member_count) for s in summaries] == [
-        (biblioteca.id, False, 2),
-        (taller.id, True, 1),
+        (library.id, False, 2),
+        (workshop.id, True, 1),
     ]
 
 

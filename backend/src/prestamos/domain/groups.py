@@ -1,0 +1,65 @@
+"""Grupos de préstamo y sus membresías (RN-03 a RN-08a).
+
+Quien crea un grupo es su administrador y también su primer miembro. No hay roles
+globales: ser administrador es una relación con un grupo concreto (RN-02, RN-04).
+"""
+
+from dataclasses import dataclass
+from datetime import datetime
+from uuid import UUID
+
+from prestamos.domain.errors import DomainError
+
+GROUP_NAME_MIN_LENGTH = 3
+GROUP_NAME_MAX_LENGTH = 50
+# El mismo tope que la descripción de los objetos (S-05).
+GROUP_DESCRIPTION_MAX_LENGTH = 300
+
+
+@dataclass(frozen=True)
+class Group:
+    """Un grupo de préstamo. `admin_id` es quien lo creó y lo administra."""
+
+    id: UUID
+    name: str
+    description: str | None
+    admin_id: UUID
+    created_at: datetime
+
+
+@dataclass(frozen=True)
+class Membership:
+    """La pertenencia de un usuario a un grupo, desde `joined_at`."""
+
+    group_id: UUID
+    user_id: UUID
+    joined_at: datetime
+
+
+class InvalidGroupNameError(DomainError):
+    message = (
+        f"El nombre del grupo tiene que tener entre {GROUP_NAME_MIN_LENGTH} y "
+        f"{GROUP_NAME_MAX_LENGTH} caracteres."
+    )
+
+
+class InvalidGroupDescriptionError(DomainError):
+    message = f"La descripción puede tener hasta {GROUP_DESCRIPTION_MAX_LENGTH} caracteres."
+
+
+def normalize_group_name(raw: str) -> str:
+    """Quita los espacios de los extremos y valida el largo del nombre."""
+    name = raw.strip()
+    if not GROUP_NAME_MIN_LENGTH <= len(name) <= GROUP_NAME_MAX_LENGTH:
+        raise InvalidGroupNameError
+    return name
+
+
+def normalize_group_description(raw: str | None) -> str | None:
+    """Quita los espacios de los extremos; una descripción vacía queda como `None`."""
+    if raw is None:
+        return None
+    description = raw.strip()
+    if len(description) > GROUP_DESCRIPTION_MAX_LENGTH:
+        raise InvalidGroupDescriptionError
+    return description or None

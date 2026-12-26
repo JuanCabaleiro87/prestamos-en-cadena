@@ -7,7 +7,14 @@ verificar quién es el usuario: eso lo garantiza quien los llama.
 from dataclasses import dataclass
 from uuid import UUID, uuid7
 
-from prestamos.domain.groups import Group, GroupNotFoundError, Membership
+from prestamos.domain.groups import (
+    Group,
+    GroupNotFoundError,
+    MemberNotFoundError,
+    Membership,
+    ensure_can_leave,
+    ensure_nothing_in_play,
+)
 from prestamos.domain.invitations import (
     CANDIDATE_SEARCH_LIMIT,
     CANDIDATE_SEARCH_MIN_LENGTH,
@@ -130,3 +137,26 @@ async def _get_own_invitation(
     if invitation is None or invitation.invitee_id != user.id:
         raise InvitationNotFoundError
     return invitation
+
+
+async def remove_member(group: Group, user_id: UUID, *, ports: MembershipPorts) -> None:
+    """Quita a `user_id` de un grupo que el usuario administra (RN-05, RN-08, RN-08a)."""
+    ensure_can_leave(group, user_id)
+    if await ports.groups.get_membership(group.id, user_id) is None:
+        raise MemberNotFoundError
+    await _remove_if_nothing_in_play(group, user_id, ports=ports)
+
+
+async def leave_group(group: Group, user: User, *, ports: MembershipPorts) -> None:
+    """`user` sale de un grupo del que es miembro (RN-07, RN-08, RN-08a)."""
+    ensure_can_leave(group, user.id)
+    await _remove_if_nothing_in_play(group, user.id, ports=ports)
+
+
+async def _remove_if_nothing_in_play(
+    group: Group, user_id: UUID, *, ports: MembershipPorts
+) -> None:
+    ensure_nothing_in_play(
+        has_items_in_play=await ports.items_in_play.has_items_in_play(group.id, user_id)
+    )
+    await ports.groups.remove_member(group.id, user_id)

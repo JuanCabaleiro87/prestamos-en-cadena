@@ -75,6 +75,10 @@ class NotGroupAdminError(DomainError):
     message = "Solo el administrador del grupo puede hacer eso."
 
 
+class MemberNotFoundError(DomainError):
+    message = "Esa persona no es miembro del grupo."
+
+
 class AdminCannotLeaveError(DomainError):
     message = (
         "El administrador no puede dejar su grupo: sin vos, ¿quién invita a los demás? "

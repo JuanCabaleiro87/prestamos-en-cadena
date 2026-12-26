@@ -18,6 +18,14 @@ from uuid import UUID
 
 from prestamos.domain.errors import DomainError
 
+# La búsqueda de usuarios para invitar pide al menos 2 caracteres y devuelve hasta 10.
+CANDIDATE_SEARCH_MIN_LENGTH = 2
+CANDIDATE_SEARCH_LIMIT = 10
+
+
+class SearchTextTooShortError(DomainError):
+    message = f"Escribí al menos {CANDIDATE_SEARCH_MIN_LENGTH} letras para buscar."
+
 
 class InvitationStatus(StrEnum):
     PENDING = "pending"

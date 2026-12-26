@@ -92,6 +92,13 @@ async def invite_user(
     return invitation
 
 
+async def list_group_invitations(
+    group: Group, *, ports: MembershipPorts
+) -> list[PendingInvitation]:
+    """Las invitaciones pendientes de un grupo que el usuario administra."""
+    return await ports.invitations.list_pending_for_group(group.id)
+
+
 async def cancel_invitation(group: Group, invitation_id: UUID, *, ports: MembershipPorts) -> None:
     """Cancela una invitación pendiente de un grupo que el usuario administra."""
     invitation = await ports.invitations.get_for_update(invitation_id)

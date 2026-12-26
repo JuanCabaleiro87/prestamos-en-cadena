@@ -6,7 +6,12 @@ from uuid import uuid7
 import pytest
 
 from prestamos.application.groups import create_group
-from prestamos.application.memberships import MembershipPorts, cancel_invitation, invite_user
+from prestamos.application.memberships import (
+    MembershipPorts,
+    cancel_invitation,
+    invite_user,
+    list_group_invitations,
+)
 from prestamos.domain.groups import Group, Membership
 from prestamos.domain.invitations import (
     AlreadyInvitedError,
@@ -127,3 +132,17 @@ async def test_cannot_cancel_an_invitation_of_another_group(
         await cancel_invitation(workshop, invitation.id, ports=ports)
     with pytest.raises(InvitationNotFoundError):
         await cancel_invitation(workshop, uuid7(), ports=ports)
+
+
+async def test_group_invitations_are_the_pending_ones(
+    fakes: Fakes, ports: MembershipPorts, workshop: Group, mati: User, lucia: User
+) -> None:
+    ana = await add_user(fakes.users, "ana")
+    answered = await invite(ports, workshop, "ana", mati)
+    await fakes.invitations.save(answered.reject(NOW))
+    pending = await invite(ports, workshop, "lucia", mati)
+
+    listed = await list_group_invitations(workshop, ports=ports)
+
+    assert [(p.id, p.invitee_id) for p in listed] == [(pending.id, lucia.id)]
+    assert ana.id not in {p.invitee_id for p in listed}

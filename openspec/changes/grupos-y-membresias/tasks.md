@@ -31,7 +31,7 @@
 ## 5. API
 
 - [x] 5.1 Conectar los adaptadores nuevos en `dependencies.py` y sumar los errores a `STATUS_BY_ERROR`. TDD: tests de las dependencias `MemberGroup` y `AdminGroup` con rutas de prueba registradas solo en el test (404 para el no miembro y para un id inexistente, 403 para el miembro común, 404 para el miembro quitado) en rojo, y las dependencias en verde.
-- [ ] 5.2 TDD: tests de integración de `POST`, `GET` y `PATCH` de `/api/groups` (201, 422 con datos inválidos, listado propio, detalle, edición solo del administrador) en rojo, y el router `groups` en verde, incluido en el router protegido.
+- [x] 5.2 TDD: tests de integración de `POST`, `GET` y `PATCH` de `/api/groups` (201, 422 con datos inválidos, listado propio, detalle, edición solo del administrador) en rojo, y el router `groups` en verde, incluido en el router protegido.
 - [ ] 5.3 TDD: tests de integración de la búsqueda y las invitaciones del grupo (candidatos, invitar, 404 y 409, pendientes, cancelar y cancelar algo ya respondido) en rojo, y los endpoints en verde.
 - [ ] 5.4 TDD: tests de integración de `/api/invitations` (listar las propias, aceptar, rechazar, 404 para una ajena, 409 para una ya respondida) en rojo, y el router `invitations` en verde.
 - [ ] 5.5 TDD: tests de integración de quitar y salir (204, el administrador no puede, el miembro deja de ver el grupo, y con `ItemsInPlay` reemplazado por un fake en `True` responde 409) en rojo, y los endpoints en verde.

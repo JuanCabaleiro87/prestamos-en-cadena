@@ -45,3 +45,12 @@ async def create_group(
     )
     assert response.status_code == status.HTTP_201_CREATED, response.text
     return UUID(response.json()["id"])
+
+
+async def invite(admin: Person, group_id: UUID, username: str) -> UUID:
+    """Invita por la API y devuelve el id de la invitación."""
+    response = await admin.client.post(
+        f"/api/groups/{group_id}/invitations", json={"username": username}
+    )
+    assert response.status_code == status.HTTP_201_CREATED, response.text
+    return UUID(response.json()["id"])

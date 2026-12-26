@@ -6,12 +6,15 @@ de cada test se vacían las tablas, así ningún test depende de lo que dejó ot
 
 import asyncio
 from collections.abc import AsyncIterator
+from contextlib import AsyncExitStack
 from pathlib import Path
+from uuid import UUID
 
 import pytest
 from alembic import command
 from alembic.config import Config
-from fastapi import FastAPI
+from fastapi import FastAPI, status
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
@@ -20,7 +23,8 @@ from prestamos.adapters.persistence.database import create_engine
 from prestamos.adapters.persistence.models import Base
 from prestamos.config import Settings
 from prestamos.main import create_app
-from tests.integration.auth_helpers import FAST_HASHER
+from tests.integration.auth_helpers import FAST_HASHER, register
+from tests.integration.people import Person, SignUp
 
 MIGRATIONS_DIR = Path(__file__).parents[2] / "migrations"
 
@@ -69,3 +73,23 @@ async def empty_tables(engine: AsyncEngine) -> AsyncIterator[None]:
     if tables:
         async with engine.begin() as connection:
             await connection.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
+
+
+@pytest.fixture
+async def sign_up(app: FastAPI, client: AsyncClient) -> AsyncIterator[SignUp]:
+    """Registra usuarios, cada uno con su propio cliente y su cookie de sesión.
+
+    Pide `client` para que el lifespan de la app ya esté corriendo: los demás clientes
+    comparten el engine y el limitador que dejó en `app.state`.
+    """
+    async with AsyncExitStack() as stack:
+
+        async def sign_up(username: str) -> Person:
+            person_client = await stack.enter_async_context(
+                AsyncClient(transport=ASGITransport(app=app), base_url=str(client.base_url))
+            )
+            response = await register(person_client, username)
+            assert response.status_code == status.HTTP_201_CREATED
+            return Person(id=UUID(response.json()["id"]), username=username, client=person_client)
+
+        yield sign_up

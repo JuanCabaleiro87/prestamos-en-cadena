@@ -1,5 +1,6 @@
 """Casos de uso de los grupos: crearlos, listarlos, verlos y editarlos (RN-03 a RN-05)."""
 
+from dataclasses import dataclass, replace
 from uuid import UUID, uuid7
 
 from prestamos.domain.groups import (
@@ -12,7 +13,15 @@ from prestamos.domain.groups import (
 )
 from prestamos.domain.users import User
 from prestamos.ports.clock import Clock
-from prestamos.ports.groups import GroupRepository, GroupSummary
+from prestamos.ports.groups import GroupRepository, GroupSummary, MemberView
+
+
+@dataclass(frozen=True)
+class GroupDetail:
+    """El grupo con sus miembros: el administrador primero y los demás por llegada."""
+
+    group: Group
+    members: list[MemberView]
 
 
 async def create_group(
@@ -64,3 +73,33 @@ async def get_admin_group(group_id: UUID, user: User, *, groups: GroupRepository
     if group.admin_id != user.id:
         raise NotGroupAdminError
     return group
+
+
+async def get_group_detail(group: Group, *, groups: GroupRepository) -> GroupDetail:
+    """El detalle de un grupo que el usuario ya puede ver (ver `get_member_group`)."""
+    members = await groups.list_members(group.id)
+    # `sorted` es estable: los que no son el administrador quedan en el orden de llegada.
+    members = sorted(members, key=lambda member: member.user_id != group.admin_id)
+    return GroupDetail(group=group, members=members)
+
+
+async def edit_group(
+    group: Group,
+    *,
+    name: str | None = None,
+    description: str | None = None,
+    groups: GroupRepository,
+) -> Group:
+    """Cambia el nombre o la descripción de un grupo que el usuario administra.
+
+    `None` deja el campo como está; una descripción vacía la borra.
+    """
+    edited = replace(
+        group,
+        name=group.name if name is None else normalize_group_name(name),
+        description=(
+            group.description if description is None else normalize_group_description(description)
+        ),
+    )
+    await groups.update(edited)
+    return edited

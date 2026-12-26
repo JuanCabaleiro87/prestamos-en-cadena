@@ -25,7 +25,7 @@
 - [x] 4.1 Crear `GroupRecord`, `MembershipRecord` e `InvitationRecord`, y la migración con `alembic revision --autogenerate -m "groups memberships invitations"`, revisada a mano (`CHECK` del estado e índice único parcial de pendientes). Verificar que el test que compara los modelos con la base migrada pasa de rojo a verde, y aplicar la migración en `prestamos`.
 - [x] 4.2 TDD: tests de integración de `SqlAlchemyGroupRepository` (alta con membresía, listado con cantidad de miembros, miembros ordenados, quitar miembro; la membresía duplicada falla) en rojo, y el repositorio en verde.
 - [x] 4.3 TDD: tests de integración de `SqlAlchemyInvitationRepository` (una segunda pendiente da `AlreadyInvitedError` sin romper la transacción; después de responderla se puede crear otra; `get_for_update` bloquea la fila) en rojo, y el repositorio en verde.
-- [ ] 4.4 TDD: tests de integración de `search_candidates` en `SqlAlchemyUserRepository` (coincidencia parcial sin distinguir mayúsculas, `_` y `%` literales, exclusiones, límite y orden) en rojo, y la consulta con `NOT EXISTS` en verde.
+- [x] 4.4 TDD: tests de integración de `search_candidates` en `SqlAlchemyUserRepository` (coincidencia parcial sin distinguir mayúsculas, `_` y `%` literales, exclusiones, límite y orden) en rojo, y la consulta con `NOT EXISTS` en verde.
 - [ ] 4.5 Agregar el adaptador `NoItemsYet` en `adapters/persistence/items_in_play.py`, con su test (siempre `False`) y un docstring que dice que el cambio 4 lo reemplaza por la consulta real.
 
 ## 5. API

@@ -1,19 +1,47 @@
-"""Fakes de los puertos para los tests de los casos de uso."""
+"""Fakes de los puertos para los tests de los casos de uso.
+
+Los repositorios en memoria comparten una misma `InMemoryDatabase`, como los reales
+comparten la base.
+"""
 
 import pytest
 
 from tests.fakes import (
     NOW,
+    FakeItemsInPlay,
     FakePasswordHasher,
     FakeSessionTokens,
     FixedClock,
+    InMemoryDatabase,
+    InMemoryGroupRepository,
+    InMemoryInvitationRepository,
     InMemoryUserRepository,
 )
 
 
 @pytest.fixture
-def users() -> InMemoryUserRepository:
-    return InMemoryUserRepository()
+def db() -> InMemoryDatabase:
+    return InMemoryDatabase()
+
+
+@pytest.fixture
+def users(db: InMemoryDatabase) -> InMemoryUserRepository:
+    return InMemoryUserRepository(db)
+
+
+@pytest.fixture
+def groups(db: InMemoryDatabase) -> InMemoryGroupRepository:
+    return InMemoryGroupRepository(db)
+
+
+@pytest.fixture
+def invitations(db: InMemoryDatabase) -> InMemoryInvitationRepository:
+    return InMemoryInvitationRepository(db)
+
+
+@pytest.fixture
+def items_in_play() -> FakeItemsInPlay:
+    return FakeItemsInPlay()
 
 
 @pytest.fixture

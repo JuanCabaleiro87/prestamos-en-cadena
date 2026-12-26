@@ -7,7 +7,7 @@ Al final del archivo, pyright verifica que de verdad lo cumplen.
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
-from uuid import UUID
+from uuid import UUID, uuid7
 
 from prestamos.domain.groups import Group, Membership
 from prestamos.domain.invitations import AlreadyInvitedError, Invitation, InvitationStatus
@@ -248,3 +248,10 @@ def fakes_match_their_ports(
         InMemoryInvitationRepository(db),
         FakeItemsInPlay(),
     )
+
+
+async def add_user(users: InMemoryUserRepository, username: str) -> User:
+    """Crea una cuenta directamente en el repositorio, sin pasar por el registro."""
+    user = User(id=uuid7(), username=username, password_hash=f"hash-de-{username}", created_at=NOW)
+    await users.add(user)
+    return user

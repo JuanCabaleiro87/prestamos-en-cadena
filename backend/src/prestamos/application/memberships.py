@@ -28,6 +28,7 @@ from prestamos.domain.users import InvalidUsernameError, User, UserNotFoundError
 from prestamos.ports.clock import Clock
 from prestamos.ports.groups import GroupRepository, ItemsInPlay
 from prestamos.ports.invitations import InvitationRepository, PendingInvitation
+from prestamos.ports.items import ItemRepository
 from prestamos.ports.users import UserRepository
 
 
@@ -42,6 +43,7 @@ class MembershipPorts:
     groups: GroupRepository
     invitations: InvitationRepository
     items_in_play: ItemsInPlay
+    items: ItemRepository
     clock: Clock
 
 
@@ -166,4 +168,7 @@ async def _remove_if_nothing_in_play(
     ensure_nothing_in_play(
         has_items_in_play=await ports.items_in_play.has_items_in_play(group.id, user_id)
     )
+    # Sus objetos del grupo quedan sin grupo (S-04): ya no es miembro (RN-10). RN-08
+    # garantiza que en este momento todos están en su poder, como exige RN-11.
+    await ports.items.remove_from_group(group.id, user_id)
     await ports.groups.remove_member(group.id, user_id)

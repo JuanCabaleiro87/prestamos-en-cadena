@@ -19,11 +19,16 @@ from prestamos.adapters.clock import SystemClock
 from prestamos.adapters.http.session_cookie import SESSION_COOKIE
 from prestamos.adapters.persistence.groups import SqlAlchemyGroupRepository
 from prestamos.adapters.persistence.invitations import SqlAlchemyInvitationRepository
+from prestamos.adapters.persistence.items import (
+    SqlAlchemyCategoryRepository,
+    SqlAlchemyItemRepository,
+)
 from prestamos.adapters.persistence.items_in_play import NoItemsYet
 from prestamos.adapters.persistence.users import SqlAlchemyUserRepository
 from prestamos.adapters.security.tokens import JwtSessionTokens
 from prestamos.application.auth import get_current_user
 from prestamos.application.groups import get_admin_group, get_member_group
+from prestamos.application.items import ItemPorts
 from prestamos.application.memberships import MembershipPorts
 from prestamos.config import Settings
 from prestamos.domain.groups import Group
@@ -31,6 +36,7 @@ from prestamos.domain.users import User
 from prestamos.ports.clock import Clock
 from prestamos.ports.groups import GroupRepository, ItemsInPlay
 from prestamos.ports.invitations import InvitationRepository
+from prestamos.ports.items import CategoryRepository, ItemRepository
 from prestamos.ports.security import PasswordHasher, SessionTokens
 from prestamos.ports.users import UserRepository
 
@@ -144,6 +150,14 @@ def get_invitation_repository(session: DbSession) -> InvitationRepository:
     return SqlAlchemyInvitationRepository(session)
 
 
+def get_category_repository(session: DbSession) -> CategoryRepository:
+    return SqlAlchemyCategoryRepository(session)
+
+
+def get_item_repository(session: DbSession) -> ItemRepository:
+    return SqlAlchemyItemRepository(session)
+
+
 def get_items_in_play() -> ItemsInPlay:
     # Provisorio hasta el cambio 4: ver `adapters/persistence/items_in_play.py`.
     return NoItemsYet()
@@ -152,13 +166,28 @@ def get_items_in_play() -> ItemsInPlay:
 Groups = Annotated[GroupRepository, Depends(get_group_repository)]
 Invitations = Annotated[InvitationRepository, Depends(get_invitation_repository)]
 AppItemsInPlay = Annotated[ItemsInPlay, Depends(get_items_in_play)]
+Categories = Annotated[CategoryRepository, Depends(get_category_repository)]
+Items = Annotated[ItemRepository, Depends(get_item_repository)]
 
 
-def get_membership_ports(
+def get_item_ports(
+    items: Items, categories: Categories, groups: Groups, clock: AppClock
+) -> ItemPorts:
+    return ItemPorts(items=items, categories=categories, groups=groups, clock=clock)
+
+
+ItemsPorts = Annotated[ItemPorts, Depends(get_item_ports)]
+
+
+# PLR0913: cada parámetro es una dependencia que inyecta FastAPI; agruparlos escondería
+# qué adaptadores se usan. Van como keyword-only, que FastAPI acepta igual.
+def get_membership_ports(  # noqa: PLR0913
+    *,
     users: Users,
     groups: Groups,
     invitations: Invitations,
     items_in_play: AppItemsInPlay,
+    items: Items,
     clock: AppClock,
 ) -> MembershipPorts:
     return MembershipPorts(
@@ -166,6 +195,7 @@ def get_membership_ports(
         groups=groups,
         invitations=invitations,
         items_in_play=items_in_play,
+        items=items,
         clock=clock,
     )
 

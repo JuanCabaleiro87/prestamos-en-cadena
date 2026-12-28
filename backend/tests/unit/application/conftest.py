@@ -86,6 +86,7 @@ def ports(fakes: Fakes) -> MembershipPorts:
         groups=fakes.groups,
         invitations=fakes.invitations,
         items_in_play=fakes.items_in_play,
+        items=fakes.items,
         clock=fakes.clock,
     )
 

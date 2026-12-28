@@ -1,4 +1,6 @@
-"""Casos de uso: quitar a un miembro y salir de un grupo (RN-07, RN-08, RN-08a)."""
+"""Casos de uso: quitar a un miembro y salir de un grupo (RN-07, RN-08, RN-08a, S-04)."""
+
+from dataclasses import replace
 
 import pytest
 
@@ -12,7 +14,7 @@ from prestamos.domain.groups import (
     Membership,
 )
 from prestamos.domain.users import User
-from tests.fakes import NOW, Fakes, add_user
+from tests.fakes import NOW, Fakes, add_item, add_user
 
 
 @pytest.fixture
@@ -96,3 +98,40 @@ async def test_cannot_leave_with_items_in_play(
         await leave_group(workshop, lucia, ports=ports)
 
     assert await fakes.groups.get_membership(workshop.id, lucia.id) is not None
+
+
+async def test_leaving_leaves_own_items_of_that_group_without_group(
+    workshop: Group, mati: User, lucia: User, fakes: Fakes, ports: MembershipPorts
+) -> None:
+    other = await create_group("Otro", None, lucia, groups=fakes.groups, clock=fakes.clock)
+    saw = await add_item(fakes.items, lucia, name="Sierra", group=workshop)
+    book = await add_item(fakes.items, lucia, name="Rayuela", group=other)
+    hammer = await add_item(fakes.items, mati, name="Martillo", group=workshop)
+
+    await leave_group(workshop, lucia, ports=ports)
+
+    assert (await fakes.items.get(saw.id)) == replace(saw, group_id=None)
+    assert await fakes.items.get(book.id) == book
+    assert await fakes.items.get(hammer.id) == hammer
+
+
+async def test_removed_member_items_of_that_group_stay_without_group(
+    workshop: Group, lucia: User, fakes: Fakes, ports: MembershipPorts
+) -> None:
+    saw = await add_item(fakes.items, lucia, name="Sierra", group=workshop)
+
+    await remove_member(workshop, lucia.id, ports=ports)
+
+    assert (await fakes.items.get(saw.id)) == replace(saw, group_id=None)
+
+
+async def test_items_stay_in_the_group_if_the_member_cannot_leave(
+    workshop: Group, lucia: User, fakes: Fakes, ports: MembershipPorts
+) -> None:
+    saw = await add_item(fakes.items, lucia, name="Sierra", group=workshop)
+    fakes.items_in_play.in_play.add((workshop.id, lucia.id))
+
+    with pytest.raises(MemberHasItemsInPlayError):
+        await leave_group(workshop, lucia, ports=ports)
+
+    assert await fakes.items.get(saw.id) == saw

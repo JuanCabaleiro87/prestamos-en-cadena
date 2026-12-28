@@ -11,7 +11,7 @@ from uuid import UUID, uuid7
 
 from prestamos.domain.groups import Group, Membership
 from prestamos.domain.invitations import AlreadyInvitedError, Invitation, InvitationStatus
-from prestamos.domain.items import Category, Item
+from prestamos.domain.items import Category, Item, ItemState
 from prestamos.domain.sessions import SESSION_DURATION
 from prestamos.domain.users import User, UsernameTakenError
 from prestamos.ports.clock import Clock
@@ -329,6 +329,32 @@ async def add_user(users: InMemoryUserRepository, username: str) -> User:
     user = User(id=uuid7(), username=username, password_hash=f"hash-de-{username}", created_at=NOW)
     await users.add(user)
     return user
+
+
+async def add_item(  # noqa: PLR0913 -- helper de tests: cada dato tiene su valor por defecto
+    items: InMemoryItemRepository,
+    owner: User,
+    *,
+    name: str = "Taladro",
+    group: Group | None = None,
+    state: ItemState = ItemState.AVAILABLE,
+    category: str = "herramientas",
+) -> Item:
+    """Guarda un objeto directamente en el repositorio, sin pasar por `create_item`."""
+    item = Item(
+        id=uuid7(),
+        owner_id=owner.id,
+        group_id=group.id if group else None,
+        name=name,
+        description=None,
+        category=category,
+        image_url=None,
+        requires_approval=True,
+        state=state,
+        created_at=NOW,
+    )
+    await items.add(item)
+    return item
 
 
 @dataclass

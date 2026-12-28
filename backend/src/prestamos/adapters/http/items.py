@@ -16,16 +16,21 @@ from prestamos.adapters.http.dependencies import (
     Items,
     ItemsPorts,
     MemberGroup,
+    OwnedItem,
     VisibleItem,
 )
 from prestamos.adapters.http.errors import error_responses
 from prestamos.adapters.persistence.models import CATEGORY_SLUG_MAX_LENGTH
 from prestamos.application.items import (
+    ItemChanges,
     NewItem,
     create_item,
+    delete_item,
+    edit_item,
     list_categories,
     list_group_items,
     list_my_items,
+    set_item_group,
     view_item,
 )
 from prestamos.domain.items import (
@@ -47,6 +52,11 @@ INVALID_ITEM = {
 }
 GROUP_NOT_FOUND = {status.HTTP_404_NOT_FOUND: "El grupo no existe, o no sos miembro."}
 ITEM_NOT_FOUND = {status.HTTP_404_NOT_FOUND: "El objeto no existe, o no lo podés ver."}
+NOT_THE_OWNER = {
+    **ITEM_NOT_FOUND,
+    status.HTTP_403_FORBIDDEN: "Lo ves, pero no sos su dueño.",
+}
+NOT_WITH_OWNER = {status.HTTP_409_CONFLICT: "El objeto no está en poder de su dueño (RN-11)."}
 
 
 class CreateItemRequest(BaseModel):
@@ -66,6 +76,29 @@ class CreateItemRequest(BaseModel):
     )
     requires_approval: bool = True
     group_id: UUID | None = None
+
+
+class EditItemRequest(BaseModel):
+    """Los campos ausentes no cambian. Una descripción o una imagen vacía la borra."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str | None = Field(
+        default=None, min_length=ITEM_NAME_MIN_LENGTH, max_length=ITEM_NAME_MAX_LENGTH
+    )
+    description: str | None = Field(default=None, max_length=ITEM_DESCRIPTION_MAX_LENGTH)
+    category: str | None = Field(default=None, max_length=CATEGORY_SLUG_MAX_LENGTH)
+    image_url: str | None = Field(default=None, max_length=IMAGE_URL_MAX_LENGTH)
+    requires_approval: bool | None = None
+
+
+class SetItemGroupRequest(BaseModel):
+    """`group_id` es obligatorio: un grupo del que el dueño es miembro, o `null` para
+    quitar el objeto de su grupo."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    group_id: UUID | None
 
 
 class CategoryResponse(BaseModel):
@@ -164,3 +197,46 @@ async def detail(item: VisibleItem, items: Items) -> ItemResponse:
 async def group_items(group: MemberGroup, items: Items) -> list[ItemResponse]:
     """Los objetos del grupo, de todos sus miembros, por nombre (RN-16)."""
     return [ItemResponse.from_view(view) for view in await list_group_items(group, items=items)]
+
+
+@router.patch(
+    "/{item_id}",
+    summary="Editar un objeto",
+    responses=error_responses({**NOT_THE_OWNER, **INVALID_ITEM}),
+)
+async def edit(body: EditItemRequest, item: OwnedItem, ports: ItemsPorts) -> ItemResponse:
+    """Se puede editar en cualquier estado: RN-11 solo restringe dónde está el objeto."""
+    changes = ItemChanges(
+        name=body.name,
+        description=body.description,
+        category=body.category,
+        image_url=body.image_url,
+        requires_approval=body.requires_approval,
+    )
+    edited = await edit_item(item, changes, ports=ports)
+    return ItemResponse.from_view(await view_item(edited, items=ports.items))
+
+
+@router.put(
+    "/{item_id}/group",
+    summary="Cambiar el grupo de un objeto",
+    responses=error_responses({**NOT_THE_OWNER, **NOT_WITH_OWNER}),
+)
+async def set_group(body: SetItemGroupRequest, item: OwnedItem, ports: ItemsPorts) -> ItemResponse:
+    """Lo pone en un grupo, lo cambia o lo quita (RN-10), solo si lo tiene su dueño (RN-11).
+
+    Un grupo del que el dueño no es miembro responde 404, como en las rutas de grupo.
+    """
+    moved = await set_item_group(item, body.group_id, ports=ports)
+    return ItemResponse.from_view(await view_item(moved, items=ports.items))
+
+
+@router.delete(
+    "/{item_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Eliminar un objeto",
+    responses=error_responses({**NOT_THE_OWNER, **NOT_WITH_OWNER}),
+)
+async def delete(item: OwnedItem, items: Items) -> None:
+    """Solo si lo tiene su dueño (RN-11)."""
+    await delete_item(item, items=items)

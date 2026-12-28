@@ -9,6 +9,7 @@ funciones con `app.dependency_overrides`.
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import APIKeyCookie
@@ -16,12 +17,20 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from prestamos.adapters.clock import SystemClock
 from prestamos.adapters.http.session_cookie import SESSION_COOKIE
+from prestamos.adapters.persistence.groups import SqlAlchemyGroupRepository
+from prestamos.adapters.persistence.invitations import SqlAlchemyInvitationRepository
+from prestamos.adapters.persistence.items_in_play import NoItemsYet
 from prestamos.adapters.persistence.users import SqlAlchemyUserRepository
 from prestamos.adapters.security.tokens import JwtSessionTokens
 from prestamos.application.auth import get_current_user
+from prestamos.application.groups import get_admin_group, get_member_group
+from prestamos.application.memberships import MembershipPorts
 from prestamos.config import Settings
+from prestamos.domain.groups import Group
 from prestamos.domain.users import User
 from prestamos.ports.clock import Clock
+from prestamos.ports.groups import GroupRepository, ItemsInPlay
+from prestamos.ports.invitations import InvitationRepository
 from prestamos.ports.security import PasswordHasher, SessionTokens
 from prestamos.ports.users import UserRepository
 
@@ -125,3 +134,59 @@ async def current_user(
 
 
 CurrentUser = Annotated[User, Depends(current_user)]
+
+
+def get_group_repository(session: DbSession) -> GroupRepository:
+    return SqlAlchemyGroupRepository(session)
+
+
+def get_invitation_repository(session: DbSession) -> InvitationRepository:
+    return SqlAlchemyInvitationRepository(session)
+
+
+def get_items_in_play() -> ItemsInPlay:
+    # Provisorio hasta el cambio 4: ver `adapters/persistence/items_in_play.py`.
+    return NoItemsYet()
+
+
+Groups = Annotated[GroupRepository, Depends(get_group_repository)]
+Invitations = Annotated[InvitationRepository, Depends(get_invitation_repository)]
+AppItemsInPlay = Annotated[ItemsInPlay, Depends(get_items_in_play)]
+
+
+def get_membership_ports(
+    users: Users,
+    groups: Groups,
+    invitations: Invitations,
+    items_in_play: AppItemsInPlay,
+    clock: AppClock,
+) -> MembershipPorts:
+    return MembershipPorts(
+        users=users,
+        groups=groups,
+        invitations=invitations,
+        items_in_play=items_in_play,
+        clock=clock,
+    )
+
+
+Memberships = Annotated[MembershipPorts, Depends(get_membership_ports)]
+
+
+async def member_group(group_id: UUID, user: CurrentUser, groups: Groups) -> Group:
+    """El grupo de la ruta (`/groups/{group_id}/...`), si el usuario es miembro.
+
+    Si no lo es, responde 404, igual que para un grupo inexistente (ver ADR 0005).
+    """
+    return await get_member_group(group_id, user, groups=groups)
+
+
+async def admin_group(group_id: UUID, user: CurrentUser, groups: Groups) -> Group:
+    """El grupo de la ruta, si el usuario lo administra: 403 para el miembro común."""
+    return await get_admin_group(group_id, user, groups=groups)
+
+
+# Un endpoint que pide `group: AdminGroup` no puede olvidarse de verificar el permiso:
+# sin la verificación, no tiene el grupo.
+MemberGroup = Annotated[Group, Depends(member_group)]
+AdminGroup = Annotated[Group, Depends(admin_group)]

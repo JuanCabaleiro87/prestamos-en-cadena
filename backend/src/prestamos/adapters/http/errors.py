@@ -11,11 +11,28 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from prestamos.domain.errors import DomainError
+from prestamos.domain.groups import (
+    AdminCannotLeaveError,
+    GroupNotFoundError,
+    InvalidGroupDescriptionError,
+    InvalidGroupNameError,
+    MemberHasItemsInPlayError,
+    MemberNotFoundError,
+    NotGroupAdminError,
+)
+from prestamos.domain.invitations import (
+    AlreadyInvitedError,
+    AlreadyMemberError,
+    InvitationNotFoundError,
+    InvitationNotPendingError,
+    SearchTextTooShortError,
+)
 from prestamos.domain.users import (
     InvalidCredentialsError,
     InvalidPasswordError,
     InvalidUsernameError,
     UsernameTakenError,
+    UserNotFoundError,
 )
 
 
@@ -58,6 +75,20 @@ STATUS_BY_ERROR: dict[type[DomainError], int] = {
     InvalidPasswordError: status.HTTP_422_UNPROCESSABLE_CONTENT,
     UsernameTakenError: status.HTTP_409_CONFLICT,
     InvalidCredentialsError: status.HTTP_401_UNAUTHORIZED,
+    UserNotFoundError: status.HTTP_404_NOT_FOUND,
+    # Grupos y membresías
+    InvalidGroupNameError: status.HTTP_422_UNPROCESSABLE_CONTENT,
+    InvalidGroupDescriptionError: status.HTTP_422_UNPROCESSABLE_CONTENT,
+    SearchTextTooShortError: status.HTTP_422_UNPROCESSABLE_CONTENT,
+    GroupNotFoundError: status.HTTP_404_NOT_FOUND,
+    MemberNotFoundError: status.HTTP_404_NOT_FOUND,
+    InvitationNotFoundError: status.HTTP_404_NOT_FOUND,
+    NotGroupAdminError: status.HTTP_403_FORBIDDEN,
+    AlreadyMemberError: status.HTTP_409_CONFLICT,
+    AlreadyInvitedError: status.HTTP_409_CONFLICT,
+    InvitationNotPendingError: status.HTTP_409_CONFLICT,
+    AdminCannotLeaveError: status.HTTP_409_CONFLICT,
+    MemberHasItemsInPlayError: status.HTTP_409_CONFLICT,
 }
 
 # Un error de dominio sin fila en la tabla es una regla de negocio que rechaza el pedido.

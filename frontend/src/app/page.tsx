@@ -1,10 +1,10 @@
+import { GroupList } from '@/components/groups/group-list';
+
 export default function Home() {
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
-      <h1 className="text-4xl font-semibold tracking-tight">Tus grupos</h1>
-      <p className="text-muted-foreground max-w-md text-lg">
-        Muy pronto vas a armar tus grupos acá y vas a dejar de preguntarte quién tiene tu taladro.
-      </p>
+    <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-4 py-8">
+      <h1 className="text-3xl font-semibold tracking-tight">Tus grupos</h1>
+      <GroupList />
     </main>
   );
 }

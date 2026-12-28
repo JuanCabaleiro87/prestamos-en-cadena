@@ -32,6 +32,8 @@ function asMati() {
   server.use(
     http.get('/api/auth/me', () => HttpResponse.json(MATI)),
     http.get(base, () => HttpResponse.json(state.group)),
+    // La sección de objetos tiene sus propios tests (`items/group-items.test.tsx`).
+    http.get(`${base}/items`, () => HttpResponse.json([])),
     http.patch(base, async ({ request }) => {
       const body = (await request.json()) as { name?: string; description?: string };
       state.patches.push(body);

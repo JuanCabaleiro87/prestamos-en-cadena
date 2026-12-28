@@ -16,6 +16,8 @@ function asLucia(detail: object = groupDetail, status = 200) {
   server.use(
     http.get('/api/auth/me', () => HttpResponse.json(LUCIA)),
     http.get(`/api/groups/${GROUP_ID}`, () => HttpResponse.json(detail, { status })),
+    // La sección de objetos tiene sus propios tests (`items/group-items.test.tsx`).
+    http.get(`/api/groups/${GROUP_ID}/items`, () => HttpResponse.json([])),
   );
 }
 

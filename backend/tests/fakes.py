@@ -340,3 +340,5 @@ class Fakes:
     invitations: InMemoryInvitationRepository
     items_in_play: FakeItemsInPlay
     clock: FixedClock
+    categories: InMemoryCategoryRepository
+    items: InMemoryItemRepository

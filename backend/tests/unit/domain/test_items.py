@@ -3,11 +3,14 @@
 import pytest
 
 from prestamos.domain.items import (
+    IMAGE_URL_MAX_LENGTH,
     ITEM_DESCRIPTION_MAX_LENGTH,
     ITEM_NAME_MAX_LENGTH,
     ITEM_NAME_MIN_LENGTH,
+    InvalidImageUrlError,
     InvalidItemDescriptionError,
     InvalidItemNameError,
+    normalize_image_url,
     normalize_item_description,
     normalize_item_name,
 )
@@ -56,3 +59,43 @@ def test_item_description_at_the_limit() -> None:
 def test_item_description_too_long() -> None:
     with pytest.raises(InvalidItemDescriptionError):
         normalize_item_description("a" * (ITEM_DESCRIPTION_MAX_LENGTH + 1))
+
+
+@pytest.mark.parametrize("url", [None, "", "   "])
+def test_empty_image_url_is_none(url: str | None) -> None:
+    assert normalize_image_url(url) is None
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://example.com/taladro.jpg",
+        "http://fotos.example.com/a?b=1",
+        "HTTPS://Example.com/x.png",
+    ],
+)
+def test_valid_image_urls(url: str) -> None:
+    assert normalize_image_url(f"  {url}  ") == url
+
+
+def test_image_url_at_the_limit() -> None:
+    base = "https://example.com/"
+    url = base + "a" * (IMAGE_URL_MAX_LENGTH - len(base))
+    assert normalize_image_url(url) == url
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "example.com/taladro.jpg",
+        "ftp://example.com/taladro.jpg",
+        "javascript:alert(1)",
+        "data:image/png;base64,AAAA",
+        "https://",
+        "https:///solo-ruta.jpg",
+        "https://example.com/" + "a" * IMAGE_URL_MAX_LENGTH,
+    ],
+)
+def test_invalid_image_urls(url: str) -> None:
+    with pytest.raises(InvalidImageUrlError):
+        normalize_image_url(url)

@@ -33,7 +33,7 @@
 
 - [x] 5.1 TDD: tests del esquema zod del objeto (largos, imagen http o https, vacía permitida) en rojo, y `lib/items/item.ts` con el esquema, las constantes y las claves de query, y `lib/items/queries.ts` (`useMyItems`, `useItem`, `useGroupItems`, `useCategories`) en verde.
 - [x] 5.2 TDD: tests de la página "Mis objetos" (sin objetos, con objetos y su grupo) y del enlace del encabezado en rojo; el componente, `app/objetos/page.tsx` y el enlace en verde.
-- [ ] 5.3 TDD: tests del formulario de objeto nuevo (errores junto a cada campo, `consultar` marcado por defecto, envío y redirección a la página del objeto) en rojo; el formulario y `app/objetos/nuevo/page.tsx` en verde.
+- [x] 5.3 TDD: tests del formulario de objeto nuevo (errores junto a cada campo, `consultar` marcado por defecto, envío y redirección a la página del objeto) en rojo; el formulario y `app/objetos/nuevo/page.tsx` en verde.
 - [ ] 5.4 TDD: tests de la página del objeto para el dueño (editar, cambiar de grupo entre los suyos o "Sin grupo", eliminar con confirmación y volver a "Mis objetos") y para un miembro (sin controles), y del objeto inexistente, en rojo; los componentes y `app/objetos/[id]/page.tsx` (con `params` dentro de un `<Suspense>`) en verde.
 - [ ] 5.5 TDD: tests de la sección "Objetos del grupo" (con objetos, sin objetos, imagen que no carga) en rojo, y la sección en la página del grupo en verde.
 

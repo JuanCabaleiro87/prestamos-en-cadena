@@ -1,4 +1,8 @@
-"""Reglas del objeto: sus datos (RN-12, S-05)."""
+"""Reglas del objeto: sus datos (RN-12, S-05) y cuándo lo tiene su dueño (RN-11)."""
+
+from dataclasses import replace
+from datetime import UTC, datetime
+from uuid import uuid4
 
 import pytest
 
@@ -10,6 +14,10 @@ from prestamos.domain.items import (
     InvalidImageUrlError,
     InvalidItemDescriptionError,
     InvalidItemNameError,
+    Item,
+    ItemNotWithOwnerError,
+    ItemState,
+    ensure_with_owner,
     normalize_image_url,
     normalize_item_description,
     normalize_item_name,
@@ -99,3 +107,31 @@ def test_image_url_at_the_limit() -> None:
 def test_invalid_image_urls(url: str) -> None:
     with pytest.raises(InvalidImageUrlError):
         normalize_image_url(url)
+
+
+AVAILABLE_ITEM = Item(
+    id=uuid4(),
+    owner_id=uuid4(),
+    group_id=None,
+    name="Taladro percutor",
+    description=None,
+    category="herramientas",
+    image_url=None,
+    requires_approval=True,
+    state=ItemState.AVAILABLE,
+    created_at=datetime(2026, 12, 28, tzinfo=UTC),
+)
+
+
+def test_states_follow_the_brief() -> None:
+    assert {state.value for state in ItemState} == {"available", "lent", "in_transfer"}
+
+
+def test_available_item_is_with_its_owner() -> None:
+    ensure_with_owner(AVAILABLE_ITEM)
+
+
+@pytest.mark.parametrize("state", [ItemState.LENT, ItemState.IN_TRANSFER])
+def test_item_away_from_its_owner(state: ItemState) -> None:
+    with pytest.raises(ItemNotWithOwnerError):
+        ensure_with_owner(replace(AVAILABLE_ITEM, state=state))

@@ -54,3 +54,17 @@ async def invite(admin: Person, group_id: UUID, username: str) -> UUID:
     )
     assert response.status_code == status.HTTP_201_CREATED, response.text
     return UUID(response.json()["id"])
+
+
+async def create_item(person: Person, name: str = "Taladro", group_id: UUID | None = None) -> UUID:
+    """Crea un objeto por la API (en la categoría Herramientas) y devuelve su id."""
+    response = await person.client.post(
+        "/api/items",
+        json={
+            "name": name,
+            "category": "herramientas",
+            "group_id": str(group_id) if group_id else None,
+        },
+    )
+    assert response.status_code == status.HTTP_201_CREATED, response.text
+    return UUID(response.json()["id"])

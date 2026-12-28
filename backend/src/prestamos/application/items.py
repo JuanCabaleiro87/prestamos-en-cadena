@@ -11,6 +11,7 @@ from prestamos.domain.items import (
     ItemState,
     NotItemOwnerError,
     UnknownCategoryError,
+    ensure_with_owner,
     normalize_image_url,
     normalize_item_description,
     normalize_item_name,
@@ -115,6 +116,25 @@ async def edit_item(item: Item, changes: ItemChanges, *, ports: ItemPorts) -> It
     )
     await ports.items.update(edited)
     return edited
+
+
+async def set_item_group(item: Item, group_id: UUID | None, *, ports: ItemPorts) -> Item:
+    """Pone el objeto en un grupo, lo cambia de grupo o, con `None`, lo quita (RN-10).
+
+    Solo si lo tiene su dueño (RN-11), y solo en un grupo del que el dueño es miembro.
+    """
+    ensure_with_owner(item)
+    if group_id is not None:
+        await _ensure_member(group_id, item.owner_id, ports.groups)
+    moved = replace(item, group_id=group_id)
+    await ports.items.update(moved)
+    return moved
+
+
+async def delete_item(item: Item, *, items: ItemRepository) -> None:
+    """Elimina el objeto, solo si lo tiene su dueño (RN-11)."""
+    ensure_with_owner(item)
+    await items.delete(item.id)
 
 
 async def get_visible_item(

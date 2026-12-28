@@ -13,7 +13,7 @@
 - [x] 2.3 TDD: tests de `get_visible_item` y `get_owned_item` (dueño, miembro del grupo, no miembro con 404, objeto sin grupo ajeno con 404, miembro que no es dueño con `NotItemOwnerError`) en rojo, y los casos de uso en verde.
 - [x] 2.4 TDD: tests de `list_my_items` (solo los propios, por nombre, con el grupo) y `list_group_items` (solo los del grupo, por nombre, con el dueño) en rojo, y los casos de uso en verde.
 - [x] 2.5 TDD: tests de `edit_item` (campos ausentes quedan igual, `""` borra descripción e imagen, permitido en cualquier estado) en rojo, y el caso de uso en verde.
-- [ ] 2.6 TDD: tests de `set_item_group` (poner, cambiar y quitar; grupo ajeno con 404; objeto `LENT` con `ItemNotWithOwnerError`) y `delete_item` (disponible se borra; `LENT` lanza `ItemNotWithOwnerError`) en rojo, y los casos de uso en verde.
+- [x] 2.6 TDD: tests de `set_item_group` (poner, cambiar y quitar; grupo ajeno con 404; objeto `LENT` con `ItemNotWithOwnerError`) y `delete_item` (disponible se borra; `LENT` lanza `ItemNotWithOwnerError`) en rojo, y los casos de uso en verde.
 - [ ] 2.7 TDD: tests de `leave_group` y `remove_member` que verifican que los objetos del miembro en ese grupo quedan sin grupo y los de otros grupos no cambian, en rojo; sumar `items` a `MembershipPorts` y el paso en `_remove_if_nothing_in_play` en verde.
 
 ## 3. Persistencia

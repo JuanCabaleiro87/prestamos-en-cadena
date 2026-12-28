@@ -1,0 +1,46 @@
+import { screen, within } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
+import { renderWithProviders } from '@/test/render';
+import { server } from '@/test/server';
+import { anItem } from './item-fixtures';
+import { ItemList } from './item-list';
+
+const BOOK_ID = '0193f0c6-7b3a-7000-8000-0000000000b2';
+
+const respondWith = (body: object) =>
+  server.use(http.get('/api/items', () => HttpResponse.json(body)));
+
+describe('ItemList', () => {
+  it('lista mis objetos con su categoría, su estado y su grupo', async () => {
+    respondWith([
+      anItem({
+        id: BOOK_ID,
+        name: 'Rayuela',
+        category: { slug: 'libros', name: 'Libros' },
+        group: null,
+      }),
+      anItem(),
+    ]);
+    renderWithProviders(<ItemList />);
+
+    const book = await screen.findByRole('link', { name: /Rayuela/ });
+    expect(book).toHaveAttribute('href', `/objetos/${BOOK_ID}`);
+    expect(within(book).getByText('Libros')).toBeInTheDocument();
+    expect(within(book).getByText('Sin grupo')).toBeInTheDocument();
+
+    const drill = screen.getByRole('link', { name: /Taladro/ });
+    expect(within(drill).getByText('En Taller')).toBeInTheDocument();
+    expect(within(drill).getByText('Disponible')).toBeInTheDocument();
+  });
+
+  it('sin objetos invita a cargar el primero', async () => {
+    respondWith([]);
+    renderWithProviders(<ItemList />);
+
+    expect(await screen.findByText(/todavía no cargaste objetos/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Cargar un objeto' })).toHaveAttribute(
+      'href',
+      '/objetos/nuevo',
+    );
+  });
+});

@@ -95,7 +95,7 @@ jobs:
         working-directory: frontend
         run: pnpm install --frozen-lockfile
 
-      - name: Formato, lint, tipos y tests
+      - name: Formato, lint, tipos, tests y build
         run: just frontend-check
 
       # Regenera los tipos desde el openapi.json versionado (que el job del backend verifica).

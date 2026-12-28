@@ -23,7 +23,7 @@
 
 ## 4. API
 
-- [ ] 4.1 TDD: tests de integración de `GET /api/categories` y `POST /api/items` (201, valores por defecto, 422 sin repetir el `input`, 404 con un grupo ajeno) en rojo; las dependencias de los repositorios, los errores nuevos en `STATUS_BY_ERROR` y los endpoints en verde.
+- [x] 4.1 TDD: tests de integración de `GET /api/categories` y `POST /api/items` (201, valores por defecto, 422 sin repetir el `input`, 404 con un grupo ajeno) en rojo; las dependencias de los repositorios, los errores nuevos en `STATUS_BY_ERROR` y los endpoints en verde.
 - [ ] 4.2 TDD: tests de `GET /api/items`, `GET /api/items/{id}` y `GET /api/groups/{id}/items`, con la visibilidad de control-de-acceso (dueño, miembro, no miembro con 404, ex miembro con 404) en rojo; las dependencias `VisibleItem` y los endpoints en verde.
 - [ ] 4.3 TDD: tests de `PATCH /api/items/{id}`, `PUT /api/items/{id}/group` y `DELETE /api/items/{id}` (dueño; miembro y administrador del grupo con 403; objeto guardado como `lent` con 409 al moverlo o borrarlo) en rojo; la dependencia `OwnedItem` y los endpoints en verde.
 - [ ] 4.4 TDD: tests de integración de salir y quitar miembros que verifican que los objetos del miembro quedan sin grupo, en rojo, y el cableado de `MembershipPorts` en verde. Verificar que `test_protected_routes.py` cubre las rutas nuevas sin cambios en `PUBLIC_ROUTES`.

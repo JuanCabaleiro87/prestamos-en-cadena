@@ -166,6 +166,14 @@ async def get_owned_item(
     return item
 
 
+async def view_item(item: Item, *, items: ItemRepository) -> ItemView:
+    """El objeto con los nombres de su dueño, su categoría y su grupo, para mostrarlo."""
+    view = await items.get_view(item.id)
+    if view is None:
+        raise ItemNotFoundError
+    return view
+
+
 async def list_my_items(owner: User, *, items: ItemRepository) -> list[ItemView]:
     """Los objetos de `owner`, por nombre, con el grupo en el que está cada uno."""
     return await items.list_for_owner(owner.id)

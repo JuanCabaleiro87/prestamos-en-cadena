@@ -110,5 +110,6 @@ async def test_invalid_item_is_not_created(mati: Person, body: dict[str, object]
     response = await mati.client.post("/api/items", json=body)
 
     assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
-    assert "input" not in response.text
+    # El 422 nunca repite lo recibido (la clave `input` del 422 estándar de FastAPI).
+    assert '"input"' not in response.text
     assert (await mati.client.get("/api/items")).json() == []

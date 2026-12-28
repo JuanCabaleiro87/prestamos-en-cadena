@@ -148,6 +148,12 @@ frontend-typecheck:
 frontend-test *args:
     pnpm test {{args}}
 
+# Build de producción del frontend: detecta errores que next dev no muestra (por ejemplo, de prerenderizado)
+[group('frontend')]
+[working-directory: 'frontend']
+frontend-build:
+    pnpm build
+
 # Levanta la web en http://localhost:3000
 [group('frontend')]
 [working-directory: 'frontend']
@@ -160,6 +166,6 @@ dev-frontend:
 frontend-api-generate:
     pnpm api:generate
 
-# Formato, lint, tipos y tests del frontend
+# Formato, lint, tipos, tests y build del frontend
 [group('frontend')]
-frontend-check: frontend-fmt-check frontend-lint frontend-typecheck frontend-test
+frontend-check: frontend-fmt-check frontend-lint frontend-typecheck frontend-test frontend-build

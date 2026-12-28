@@ -18,7 +18,7 @@
 
 ## 3. Persistencia
 
-- [ ] 3.1 Modelos `CategoryRecord` e `ItemRecord` y la migración con el seed de las 12 categorías, el `CHECK` de estados y los índices. Excluir `categories` del `TRUNCATE` de los tests (`SEED_TABLES`). Verificar con un test de integración que la migración deja las categorías en orden y con `alembic upgrade head` / `downgrade -1` / `upgrade head` contra la base de desarrollo.
+- [x] 3.1 Modelos `CategoryRecord` e `ItemRecord` y la migración con el seed de las 12 categorías, el `CHECK` de estados y los índices. Excluir `categories` del `TRUNCATE` de los tests (`SEED_TABLES`). Verificar con un test de integración que la migración deja las categorías en orden y con `alembic upgrade head` / `downgrade -1` / `upgrade head` contra la base de desarrollo.
 - [ ] 3.2 TDD: tests de integración de `SqlAlchemyCategoryRepository` (listado en orden, `get` por slug) y de `SqlAlchemyItemRepository` (crear, obtener, listar del dueño con el nombre del grupo, listar del grupo con el dueño, actualizar, borrar y `remove_from_group`) en rojo, y los adaptadores en verde.
 
 ## 4. API

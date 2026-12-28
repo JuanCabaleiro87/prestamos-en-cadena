@@ -57,6 +57,10 @@ class Item:
     created_at: datetime
 
 
+class UnknownCategoryError(DomainError):
+    message = "Esa categoría no existe: elegí una del listado."
+
+
 class ItemNotWithOwnerError(DomainError):
     message = "Primero el objeto tiene que volver a tus manos."
 

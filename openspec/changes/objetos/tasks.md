@@ -9,7 +9,7 @@
 ## 2. Puertos y casos de uso
 
 - [x] 2.1 Crear los puertos `CategoryRepository` e `ItemRepository` (con `remove_from_group`) y sus fakes en memoria en `tests/fakes.py`. Verificar con pyright que cada fake cumple su puerto y que `tests/architecture` sigue en verde.
-- [ ] 2.2 TDD: tests de `list_categories` y `create_item` (nace disponible, con `consultar` verdadero por defecto, datos normalizados, categoría inexistente lanza `UnknownCategoryError`, grupo ajeno lanza `GroupNotFoundError`) en rojo, y los casos de uso en verde.
+- [x] 2.2 TDD: tests de `list_categories` y `create_item` (nace disponible, con `consultar` verdadero por defecto, datos normalizados, categoría inexistente lanza `UnknownCategoryError`, grupo ajeno lanza `GroupNotFoundError`) en rojo, y los casos de uso en verde.
 - [ ] 2.3 TDD: tests de `get_visible_item` y `get_owned_item` (dueño, miembro del grupo, no miembro con 404, objeto sin grupo ajeno con 404, miembro que no es dueño con `NotItemOwnerError`) en rojo, y los casos de uso en verde.
 - [ ] 2.4 TDD: tests de `list_my_items` (solo los propios, por nombre, con el grupo) y `list_group_items` (solo los del grupo, por nombre, con el dueño) en rojo, y los casos de uso en verde.
 - [ ] 2.5 TDD: tests de `edit_item` (campos ausentes quedan igual, `""` borra descripción e imagen, permitido en cualquier estado) en rojo, y el caso de uso en verde.

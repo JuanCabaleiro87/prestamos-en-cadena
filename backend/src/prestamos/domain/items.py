@@ -57,6 +57,16 @@ class Item:
     created_at: datetime
 
 
+class ItemNotFoundError(DomainError):
+    """El objeto no existe, o el usuario no lo puede ver: para él es lo mismo."""
+
+    message = "Ese objeto no existe (o no lo podés ver)."
+
+
+class NotItemOwnerError(DomainError):
+    message = "Solo el dueño del objeto puede hacer eso."
+
+
 class UnknownCategoryError(DomainError):
     message = "Esa categoría no existe: elegí una del listado."
 

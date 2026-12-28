@@ -1,4 +1,4 @@
-"""Casos de uso de los objetos: crearlos y listar las categorías (RN-09 a RN-12)."""
+"""Casos de uso de los objetos: crearlos, verlos y listar las categorías (RN-09 a RN-12)."""
 
 from dataclasses import dataclass
 from uuid import UUID, uuid7
@@ -7,7 +7,9 @@ from prestamos.domain.groups import GroupNotFoundError
 from prestamos.domain.items import (
     Category,
     Item,
+    ItemNotFoundError,
     ItemState,
+    NotItemOwnerError,
     UnknownCategoryError,
     normalize_image_url,
     normalize_item_description,
@@ -68,6 +70,44 @@ async def create_item(
         await _ensure_member(group_id, owner.id, ports.groups)
     await ports.items.add(item)
     return item
+
+
+async def get_visible_item(
+    item_id: UUID, user: User, *, items: ItemRepository, groups: GroupRepository
+) -> Item:
+    """Devuelve el objeto si `user` es su dueño o es miembro del grupo en el que está.
+
+    Si no, lanza `ItemNotFoundError`, el mismo error que para un objeto inexistente:
+    así no se revela qué objetos existen (ver ADR 0005). Sin grupo, solo lo ve su
+    dueño (S-04).
+    """
+    item = await items.get(item_id)
+    if item is None or not await _can_see(item, user, groups):
+        raise ItemNotFoundError
+    return item
+
+
+async def get_owned_item(
+    item_id: UUID, user: User, *, items: ItemRepository, groups: GroupRepository
+) -> Item:
+    """Devuelve el objeto si `user` es su dueño (RN-09).
+
+    A quien lo ve sin ser su dueño (un miembro del grupo, incluido el administrador:
+    RN-05) le lanza `NotItemOwnerError`; para los demás, el objeto no existe.
+    """
+    item = await get_visible_item(item_id, user, items=items, groups=groups)
+    if item.owner_id != user.id:
+        raise NotItemOwnerError
+    return item
+
+
+async def _can_see(item: Item, user: User, groups: GroupRepository) -> bool:
+    if item.owner_id == user.id:
+        return True
+    return (
+        item.group_id is not None
+        and await groups.get_membership(item.group_id, user.id) is not None
+    )
 
 
 async def _existing_category(slug: str, categories: CategoryRepository) -> str:

@@ -1,6 +1,6 @@
-"""Casos de uso de los objetos: crearlos, verlos y listar las categorías (RN-09 a RN-12)."""
+"""Casos de uso de los objetos y sus categorías (RN-09 a RN-12, RN-16)."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from uuid import UUID, uuid7
 
 from prestamos.domain.groups import Group, GroupNotFoundError
@@ -45,6 +45,20 @@ class NewItem:
     requires_approval: bool = True
 
 
+@dataclass(frozen=True)
+class ItemChanges:
+    """Los datos que cambian al editar un objeto: `None` deja el campo como está.
+
+    Una descripción o una imagen vacía la borra.
+    """
+
+    name: str | None = None
+    description: str | None = None
+    category: str | None = None
+    image_url: str | None = None
+    requires_approval: bool | None = None
+
+
 async def list_categories(*, categories: CategoryRepository) -> list[Category]:
     """El listado fijo de categorías, en su orden (S-03)."""
     return await categories.list_all()
@@ -70,6 +84,37 @@ async def create_item(
         await _ensure_member(group_id, owner.id, ports.groups)
     await ports.items.add(item)
     return item
+
+
+async def edit_item(item: Item, changes: ItemChanges, *, ports: ItemPorts) -> Item:
+    """Edita los datos de un objeto, que llega ya autorizado (ver `get_owned_item`).
+
+    Se permite en cualquier estado: RN-11 restringe solo dónde está el objeto.
+    """
+    edited = replace(
+        item,
+        name=item.name if changes.name is None else normalize_item_name(changes.name),
+        description=(
+            item.description
+            if changes.description is None
+            else normalize_item_description(changes.description)
+        ),
+        category=(
+            item.category
+            if changes.category is None
+            else await _existing_category(changes.category, ports.categories)
+        ),
+        image_url=(
+            item.image_url if changes.image_url is None else normalize_image_url(changes.image_url)
+        ),
+        requires_approval=(
+            item.requires_approval
+            if changes.requires_approval is None
+            else changes.requires_approval
+        ),
+    )
+    await ports.items.update(edited)
+    return edited
 
 
 async def get_visible_item(

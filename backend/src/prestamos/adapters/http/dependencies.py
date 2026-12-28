@@ -28,10 +28,11 @@ from prestamos.adapters.persistence.users import SqlAlchemyUserRepository
 from prestamos.adapters.security.tokens import JwtSessionTokens
 from prestamos.application.auth import get_current_user
 from prestamos.application.groups import get_admin_group, get_member_group
-from prestamos.application.items import ItemPorts
+from prestamos.application.items import ItemPorts, get_owned_item, get_visible_item
 from prestamos.application.memberships import MembershipPorts
 from prestamos.config import Settings
 from prestamos.domain.groups import Group
+from prestamos.domain.items import Item
 from prestamos.domain.users import User
 from prestamos.ports.clock import Clock
 from prestamos.ports.groups import GroupRepository, ItemsInPlay
@@ -220,3 +221,21 @@ async def admin_group(group_id: UUID, user: CurrentUser, groups: Groups) -> Grou
 # sin la verificación, no tiene el grupo.
 MemberGroup = Annotated[Group, Depends(member_group)]
 AdminGroup = Annotated[Group, Depends(admin_group)]
+
+
+async def visible_item(item_id: UUID, user: CurrentUser, items: Items, groups: Groups) -> Item:
+    """El objeto de la ruta (`/items/{item_id}`), si el usuario lo puede ver.
+
+    Lo ven su dueño y los miembros del grupo en el que está. Para los demás responde 404,
+    igual que para un objeto inexistente (ver ADR 0005).
+    """
+    return await get_visible_item(item_id, user, items=items, groups=groups)
+
+
+async def owned_item(item_id: UUID, user: CurrentUser, items: Items, groups: Groups) -> Item:
+    """El objeto de la ruta, si el usuario es su dueño: 403 para quien solo lo ve (RN-05)."""
+    return await get_owned_item(item_id, user, items=items, groups=groups)
+
+
+VisibleItem = Annotated[Item, Depends(visible_item)]
+OwnedItem = Annotated[Item, Depends(owned_item)]

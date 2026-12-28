@@ -10,13 +10,21 @@ from uuid import UUID
 from fastapi import APIRouter, status
 from pydantic import BaseModel, ConfigDict, Field
 
-from prestamos.adapters.http.dependencies import Categories, CurrentUser, Items, ItemsPorts
+from prestamos.adapters.http.dependencies import (
+    Categories,
+    CurrentUser,
+    Items,
+    ItemsPorts,
+    MemberGroup,
+    VisibleItem,
+)
 from prestamos.adapters.http.errors import error_responses
 from prestamos.adapters.persistence.models import CATEGORY_SLUG_MAX_LENGTH
 from prestamos.application.items import (
     NewItem,
     create_item,
     list_categories,
+    list_group_items,
     list_my_items,
     view_item,
 )
@@ -32,11 +40,13 @@ from prestamos.ports.items import ItemView
 
 categories_router = APIRouter(prefix="/categories", tags=["objetos"])
 router = APIRouter(prefix="/items", tags=["objetos"])
+group_items_router = APIRouter(prefix="/groups/{group_id}/items", tags=["objetos"])
 
 INVALID_ITEM = {
     status.HTTP_422_UNPROCESSABLE_CONTENT: "Nombre, descripción, categoría o imagen inválidos."
 }
 GROUP_NOT_FOUND = {status.HTTP_404_NOT_FOUND: "El grupo no existe, o no sos miembro."}
+ITEM_NOT_FOUND = {status.HTTP_404_NOT_FOUND: "El objeto no existe, o no lo podés ver."}
 
 
 class CreateItemRequest(BaseModel):
@@ -142,3 +152,15 @@ async def create(body: CreateItemRequest, user: CurrentUser, ports: ItemsPorts) 
 async def list_mine(user: CurrentUser, items: Items) -> list[ItemResponse]:
     """Mis objetos, por nombre, con el grupo en el que está cada uno."""
     return [ItemResponse.from_view(view) for view in await list_my_items(user, items=items)]
+
+
+@router.get("/{item_id}", summary="Ver un objeto", responses=error_responses(ITEM_NOT_FOUND))
+async def detail(item: VisibleItem, items: Items) -> ItemResponse:
+    """Lo ven su dueño y los miembros del grupo en el que está."""
+    return ItemResponse.from_view(await view_item(item, items=items))
+
+
+@group_items_router.get("", summary="Objetos del grupo", responses=error_responses(GROUP_NOT_FOUND))
+async def group_items(group: MemberGroup, items: Items) -> list[ItemResponse]:
+    """Los objetos del grupo, de todos sus miembros, por nombre (RN-16)."""
+    return [ItemResponse.from_view(view) for view in await list_group_items(group, items=items)]

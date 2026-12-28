@@ -4,7 +4,7 @@
 
 - [x] 1.1 TDD: tests de `normalize_item_name` y `normalize_item_description` (quitan espacios, largos 2 a 60 y hasta 300, descripción vacía como `None`) en rojo, y `domain/items.py` con las constantes y los errores en verde.
 - [x] 1.2 TDD: tests de `normalize_image_url` (vacía como `None`, http y https válidas, sin esquema, otro esquema, sin host y de más de 500 caracteres lanzan `InvalidImageUrlError`) en rojo, y la validación en verde.
-- [ ] 1.3 TDD: tests de `ensure_with_owner` (pasa con `AVAILABLE`, lanza `ItemNotWithOwnerError` con `LENT` e `IN_TRANSFER`) en rojo, y `ItemState`, `Item`, `Category` y la regla en verde.
+- [x] 1.3 TDD: tests de `ensure_with_owner` (pasa con `AVAILABLE`, lanza `ItemNotWithOwnerError` con `LENT` e `IN_TRANSFER`) en rojo, y `ItemState`, `Item`, `Category` y la regla en verde.
 
 ## 2. Puertos y casos de uso
 

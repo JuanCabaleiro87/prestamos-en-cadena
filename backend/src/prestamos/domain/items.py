@@ -3,7 +3,11 @@
 Cada objeto tiene un único dueño, que es el único que lo crea, lo edita y lo elimina.
 """
 
+from dataclasses import dataclass
+from datetime import datetime
+from enum import StrEnum
 from urllib.parse import urlsplit
+from uuid import UUID
 
 from prestamos.domain.errors import DomainError
 
@@ -12,6 +16,55 @@ ITEM_NAME_MAX_LENGTH = 60
 ITEM_DESCRIPTION_MAX_LENGTH = 300
 IMAGE_URL_MAX_LENGTH = 500
 _IMAGE_URL_SCHEMES = frozenset({"http", "https"})
+
+
+class ItemState(StrEnum):
+    """Dónde está el objeto (RN-14).
+
+    En este cambio todo objeto está disponible. Las transiciones entre estados (la
+    máquina de estados de los préstamos) llegan con los pedidos.
+    """
+
+    AVAILABLE = "available"  # lo tiene el dueño
+    LENT = "lent"  # lo tiene otro miembro
+    IN_TRANSFER = "in_transfer"  # tiene un pedido o una entrega en curso
+
+
+@dataclass(frozen=True)
+class Category:
+    """Una categoría del listado fijo (S-03). `slug` es su identificador estable."""
+
+    slug: str
+    name: str
+
+
+@dataclass(frozen=True)
+class Item:
+    """Un objeto. Sin `group_id` no está en ningún grupo y solo lo ve su dueño (S-04).
+
+    `requires_approval` es el campo `consultar` del brief (RN-12, RN-13).
+    """
+
+    id: UUID
+    owner_id: UUID
+    group_id: UUID | None
+    name: str
+    description: str | None
+    category: str
+    image_url: str | None
+    requires_approval: bool
+    state: ItemState
+    created_at: datetime
+
+
+class ItemNotWithOwnerError(DomainError):
+    message = "Primero el objeto tiene que volver a tus manos."
+
+
+def ensure_with_owner(item: Item) -> None:
+    """Eliminar, cambiar de grupo o quitar del grupo exige que lo tenga el dueño (RN-11)."""
+    if item.state is not ItemState.AVAILABLE:
+        raise ItemNotWithOwnerError
 
 
 class InvalidItemNameError(DomainError):

@@ -27,6 +27,15 @@ from prestamos.domain.invitations import (
     InvitationNotPendingError,
     SearchTextTooShortError,
 )
+from prestamos.domain.items import (
+    InvalidImageUrlError,
+    InvalidItemDescriptionError,
+    InvalidItemNameError,
+    ItemNotFoundError,
+    ItemNotWithOwnerError,
+    NotItemOwnerError,
+    UnknownCategoryError,
+)
 from prestamos.domain.users import (
     InvalidCredentialsError,
     InvalidPasswordError,
@@ -89,6 +98,14 @@ STATUS_BY_ERROR: dict[type[DomainError], int] = {
     InvitationNotPendingError: status.HTTP_409_CONFLICT,
     AdminCannotLeaveError: status.HTTP_409_CONFLICT,
     MemberHasItemsInPlayError: status.HTTP_409_CONFLICT,
+    # Objetos
+    InvalidItemNameError: status.HTTP_422_UNPROCESSABLE_CONTENT,
+    InvalidItemDescriptionError: status.HTTP_422_UNPROCESSABLE_CONTENT,
+    InvalidImageUrlError: status.HTTP_422_UNPROCESSABLE_CONTENT,
+    UnknownCategoryError: status.HTTP_422_UNPROCESSABLE_CONTENT,
+    ItemNotFoundError: status.HTTP_404_NOT_FOUND,
+    NotItemOwnerError: status.HTTP_403_FORBIDDEN,
+    ItemNotWithOwnerError: status.HTTP_409_CONFLICT,
 }
 
 # Un error de dominio sin fila en la tabla es una regla de negocio que rechaza el pedido.

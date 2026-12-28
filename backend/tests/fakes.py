@@ -11,16 +11,25 @@ from uuid import UUID, uuid7
 
 from prestamos.domain.groups import Group, Membership
 from prestamos.domain.invitations import AlreadyInvitedError, Invitation, InvitationStatus
+from prestamos.domain.items import Category, Item, ItemState
 from prestamos.domain.sessions import SESSION_DURATION
 from prestamos.domain.users import User, UsernameTakenError
 from prestamos.ports.clock import Clock
 from prestamos.ports.groups import GroupRepository, GroupSummary, ItemsInPlay, MemberView
 from prestamos.ports.invitations import InvitationRepository, PendingInvitation
+from prestamos.ports.items import CategoryRepository, ItemRepository, ItemView
 from prestamos.ports.security import PasswordHasher, SessionTokens
 from prestamos.ports.users import UserRepository
 
 # Hora fija de los tests que no la avanzan.
 NOW = datetime(2026, 12, 23, 18, 30, tzinfo=UTC)
+
+# Algunas categorías del seed, en su orden. El listado completo lo carga la migración.
+FAKE_CATEGORIES = (
+    Category(slug="libros", name="Libros"),
+    Category(slug="herramientas", name="Herramientas"),
+    Category(slug="otra", name="Otra"),
+)
 
 
 @dataclass
@@ -37,6 +46,7 @@ class InMemoryDatabase:
         default_factory=dict[tuple[UUID, UUID], Membership]
     )
     invitations: dict[UUID, Invitation] = field(default_factory=dict[UUID, Invitation])
+    items: dict[UUID, Item] = field(default_factory=dict[UUID, Item])
 
     def is_member(self, group_id: UUID, user_id: UUID) -> bool:
         return (group_id, user_id) in self.memberships
@@ -169,6 +179,66 @@ class InMemoryInvitationRepository:
         return sorted(pending, key=lambda invitation: invitation.created_at)
 
 
+class InMemoryCategoryRepository:
+    def __init__(self, categories: tuple[Category, ...] = FAKE_CATEGORIES) -> None:
+        self.categories = categories
+
+    async def list_all(self) -> list[Category]:
+        return list(self.categories)
+
+    async def get(self, slug: str) -> Category | None:
+        return next((category for category in self.categories if category.slug == slug), None)
+
+
+class InMemoryItemRepository:
+    def __init__(self, db: InMemoryDatabase, categories: InMemoryCategoryRepository) -> None:
+        self.db = db
+        self.categories = categories
+
+    async def add(self, item: Item) -> None:
+        self.db.items[item.id] = item
+
+    async def update(self, item: Item) -> None:
+        self.db.items[item.id] = item
+
+    async def delete(self, item_id: UUID) -> None:
+        self.db.items.pop(item_id, None)
+
+    async def get(self, item_id: UUID) -> Item | None:
+        return self.db.items.get(item_id)
+
+    async def get_view(self, item_id: UUID) -> ItemView | None:
+        item = self.db.items.get(item_id)
+        return self._view(item) if item else None
+
+    async def list_for_owner(self, owner_id: UUID) -> list[ItemView]:
+        return self._sorted_views(lambda item: item.owner_id == owner_id)
+
+    async def list_for_group(self, group_id: UUID) -> list[ItemView]:
+        return self._sorted_views(lambda item: item.group_id == group_id)
+
+    async def remove_from_group(self, group_id: UUID, owner_id: UUID) -> None:
+        for item in list(self.db.items.values()):
+            if item.group_id == group_id and item.owner_id == owner_id:
+                self.db.items[item.id] = replace(item, group_id=None)
+
+    def _sorted_views(self, matches: Callable[[Item], bool]) -> list[ItemView]:
+        items = sorted(
+            (item for item in self.db.items.values() if matches(item)), key=lambda i: i.name
+        )
+        return [self._view(item) for item in items]
+
+    def _view(self, item: Item) -> ItemView:
+        category = next(c for c in self.categories.categories if c.slug == item.category)
+        group = self.db.groups.get(item.group_id) if item.group_id else None
+        return ItemView(
+            item=item,
+            owner_username=self.db.users[item.owner_id].username,
+            category_name=category.name,
+            group_name=group.name if group else None,
+        )
+
+
 class FakeItemsInPlay:
     """Responde que hay objetos en juego para los pares (grupo, usuario) que se marcan."""
 
@@ -236,6 +306,8 @@ def fakes_match_their_ports(
     GroupRepository,
     InvitationRepository,
     ItemsInPlay,
+    CategoryRepository,
+    ItemRepository,
 ]:
     """No se llama nunca: pyright falla acá si un fake deja de cumplir su puerto."""
     db = InMemoryDatabase()
@@ -247,6 +319,8 @@ def fakes_match_their_ports(
         InMemoryGroupRepository(db),
         InMemoryInvitationRepository(db),
         FakeItemsInPlay(),
+        InMemoryCategoryRepository(),
+        InMemoryItemRepository(db, InMemoryCategoryRepository()),
     )
 
 
@@ -255,6 +329,32 @@ async def add_user(users: InMemoryUserRepository, username: str) -> User:
     user = User(id=uuid7(), username=username, password_hash=f"hash-de-{username}", created_at=NOW)
     await users.add(user)
     return user
+
+
+async def add_item(  # noqa: PLR0913 -- helper de tests: cada dato tiene su valor por defecto
+    items: InMemoryItemRepository,
+    owner: User,
+    *,
+    name: str = "Taladro",
+    group: Group | None = None,
+    state: ItemState = ItemState.AVAILABLE,
+    category: str = "herramientas",
+) -> Item:
+    """Guarda un objeto directamente en el repositorio, sin pasar por `create_item`."""
+    item = Item(
+        id=uuid7(),
+        owner_id=owner.id,
+        group_id=group.id if group else None,
+        name=name,
+        description=None,
+        category=category,
+        image_url=None,
+        requires_approval=True,
+        state=state,
+        created_at=NOW,
+    )
+    await items.add(item)
+    return item
 
 
 @dataclass
@@ -266,3 +366,5 @@ class Fakes:
     invitations: InMemoryInvitationRepository
     items_in_play: FakeItemsInPlay
     clock: FixedClock
+    categories: InMemoryCategoryRepository
+    items: InMemoryItemRepository

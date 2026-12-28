@@ -1,7 +1,8 @@
 """Fixtures de los tests de integración, que usan la base de tests real.
 
 Antes del primer test se aplican las migraciones de Alembic a la base de tests, y después
-de cada test se vacían las tablas, así ningún test depende de lo que dejó otro.
+de cada test se vacían las tablas, así ningún test depende de lo que dejó otro. Las tablas
+que carga una migración (el seed) no se vacían.
 """
 
 import asyncio
@@ -27,6 +28,9 @@ from tests.integration.auth_helpers import FAST_HASHER, register
 from tests.integration.people import Person, SignUp
 
 MIGRATIONS_DIR = Path(__file__).parents[2] / "migrations"
+
+# Tablas que llena una migración y ningún caso de uso modifica: se dejan como están.
+SEED_TABLES = frozenset({"categories"})
 
 
 def alembic_config(database_url: str) -> Config:
@@ -69,7 +73,9 @@ async def session(engine: AsyncEngine) -> AsyncIterator[AsyncSession]:
 @pytest.fixture(autouse=True)
 async def empty_tables(engine: AsyncEngine) -> AsyncIterator[None]:
     yield
-    tables = ", ".join(f'"{table.name}"' for table in Base.metadata.sorted_tables)
+    tables = ", ".join(
+        f'"{table.name}"' for table in Base.metadata.sorted_tables if table.name not in SEED_TABLES
+    )
     if tables:
         async with engine.begin() as connection:
             await connection.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))

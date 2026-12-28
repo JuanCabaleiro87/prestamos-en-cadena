@@ -1,4 +1,4 @@
-"""API para quitar a un miembro y salir de un grupo (RN-07, RN-08, RN-08a)."""
+"""API para quitar a un miembro y salir de un grupo (RN-07, RN-08, RN-08a, S-04)."""
 
 from uuid import UUID, uuid7
 
@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from prestamos.adapters.http.dependencies import get_items_in_play
 from tests.fakes import FakeItemsInPlay
-from tests.integration.people import Person, SignUp, create_group, join
+from tests.integration.people import Person, SignUp, create_group, create_item, join
 
 ADMIN_CANNOT_LEAVE = (
     "El administrador no puede dejar su grupo: sin vos, ¿quién invita a los demás? "
@@ -127,3 +127,51 @@ async def test_items_in_play_block_leaving_and_removal(
         assert response.status_code == status.HTTP_409_CONFLICT
         assert response.json() == {"detail": ITEMS_IN_PLAY}
     assert await is_member(lucia, workshop)
+
+
+async def test_leaving_leaves_own_items_of_that_group_without_group(
+    mati: Person, lucia: Person, engine: AsyncEngine
+) -> None:
+    workshop = await create_group(mati, "Taller")
+    other = await create_group(lucia, "Otro")
+    await join(engine, workshop, lucia)
+    saw = await create_item(lucia, "Sierra", workshop)
+    book = await create_item(lucia, "Rayuela", other)
+    await create_item(mati, "Martillo", workshop)
+
+    response = await lucia.client.post(f"/api/groups/{workshop}/leave")
+
+    assert response.status_code == status.HTTP_204_NO_CONTENT
+    assert (await lucia.client.get(f"/api/items/{saw}")).json()["group"] is None
+    assert (await lucia.client.get(f"/api/items/{book}")).json()["group"]["name"] == "Otro"
+    group_items = (await mati.client.get(f"/api/groups/{workshop}/items")).json()
+    assert [item["name"] for item in group_items] == ["Martillo"]
+
+
+async def test_removed_member_items_stay_without_group(
+    mati: Person, lucia: Person, engine: AsyncEngine
+) -> None:
+    workshop = await create_group(mati, "Taller")
+    await join(engine, workshop, lucia)
+    saw = await create_item(lucia, "Sierra", workshop)
+
+    response = await mati.client.delete(f"/api/groups/{workshop}/members/{lucia.id}")
+
+    assert response.status_code == status.HTTP_204_NO_CONTENT
+    detail = (await lucia.client.get(f"/api/items/{saw}")).json()
+    assert (detail["group"], detail["owner"]["username"]) == (None, "lucia")
+    assert (await mati.client.get(f"/api/groups/{workshop}/items")).json() == []
+
+
+async def test_items_stay_in_the_group_if_the_member_cannot_leave(
+    mati: Person, lucia: Person, engine: AsyncEngine, items_in_play: FakeItemsInPlay
+) -> None:
+    workshop = await create_group(mati, "Taller")
+    await join(engine, workshop, lucia)
+    saw = await create_item(lucia, "Sierra", workshop)
+    items_in_play.in_play.add((workshop, lucia.id))
+
+    response = await lucia.client.post(f"/api/groups/{workshop}/leave")
+
+    assert response.status_code == status.HTTP_409_CONFLICT
+    assert (await lucia.client.get(f"/api/items/{saw}")).json()["group"]["name"] == "Taller"

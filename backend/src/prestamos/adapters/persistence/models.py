@@ -7,15 +7,34 @@ y cada repositorio traduce entre los dos.
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, String, Text, text
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    SmallInteger,
+    String,
+    Text,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from prestamos.adapters.persistence.database import Base
 from prestamos.domain.groups import GROUP_DESCRIPTION_MAX_LENGTH, GROUP_NAME_MAX_LENGTH
 from prestamos.domain.invitations import InvitationStatus
+from prestamos.domain.items import (
+    IMAGE_URL_MAX_LENGTH,
+    ITEM_DESCRIPTION_MAX_LENGTH,
+    ITEM_NAME_MAX_LENGTH,
+    ItemState,
+)
 from prestamos.domain.users import USERNAME_MAX_LENGTH
 
 _STATUS_VALUES = ", ".join(f"'{status}'" for status in InvitationStatus)
+_ITEM_STATE_VALUES = ", ".join(f"'{state}'" for state in ItemState)
+CATEGORY_SLUG_MAX_LENGTH = 40
+CATEGORY_NAME_MAX_LENGTH = 40
 
 
 class UserRecord(Base):
@@ -74,3 +93,31 @@ class InvitationRecord(Base):
     status: Mapped[str] = mapped_column(String(20))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     responded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class CategoryRecord(Base):
+    """El listado fijo de categorías (S-03). Lo carga la migración que crea la tabla."""
+
+    __tablename__ = "categories"
+
+    slug: Mapped[str] = mapped_column(String(CATEGORY_SLUG_MAX_LENGTH), primary_key=True)
+    name: Mapped[str] = mapped_column(String(CATEGORY_NAME_MAX_LENGTH))
+    # El orden del listado: "Otra" va al final.
+    position: Mapped[int] = mapped_column(SmallInteger, unique=True)
+
+
+class ItemRecord(Base):
+    __tablename__ = "items"
+    __table_args__ = (CheckConstraint(f"state IN ({_ITEM_STATE_VALUES})", name="state"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    owner_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    # Sin grupo (NULL), el objeto solo lo ve su dueño (S-04).
+    group_id: Mapped[UUID | None] = mapped_column(ForeignKey("groups.id"), index=True)
+    name: Mapped[str] = mapped_column(String(ITEM_NAME_MAX_LENGTH))
+    description: Mapped[str | None] = mapped_column(String(ITEM_DESCRIPTION_MAX_LENGTH))
+    category: Mapped[str] = mapped_column(ForeignKey("categories.slug"))
+    image_url: Mapped[str | None] = mapped_column(String(IMAGE_URL_MAX_LENGTH))
+    requires_approval: Mapped[bool] = mapped_column(Boolean)
+    state: Mapped[str] = mapped_column(String(20))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { ApiError, HTTP_NOT_FOUND, UNEXPECTED_ERROR_MESSAGE } from '@/api/errors';
 import { Badge } from '@/components/ui/badge';
+import { GroupItems } from '@/components/items/group-items';
 import { Button } from '@/components/ui/button';
 import { useSession } from '@/lib/auth/use-session';
 import { useGroup } from '@/lib/groups/queries';
@@ -78,6 +79,7 @@ export function GroupPage({ groupId }: { groupId: string }) {
           ))}
         </ul>
       </section>
+      <GroupItems groupId={group.id} />
       {isAdmin ? (
         <InviteSection groupId={group.id} />
       ) : (

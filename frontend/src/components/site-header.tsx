@@ -46,6 +46,7 @@ export function SiteHeader() {
         </Link>
         {user && (
           <div className="flex items-center gap-3 text-sm">
+            <Link href="/objetos">Mis objetos</Link>
             <Link
               href="/invitaciones"
               className="flex items-center gap-1.5"

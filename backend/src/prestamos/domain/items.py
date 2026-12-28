@@ -1,0 +1,136 @@
+"""Objetos que se prestan dentro de los grupos (RN-09 a RN-14).
+
+Cada objeto tiene un único dueño, que es el único que lo crea, lo edita y lo elimina.
+"""
+
+from dataclasses import dataclass
+from datetime import datetime
+from enum import StrEnum
+from urllib.parse import urlsplit
+from uuid import UUID
+
+from prestamos.domain.errors import DomainError
+
+ITEM_NAME_MIN_LENGTH = 2
+ITEM_NAME_MAX_LENGTH = 60
+ITEM_DESCRIPTION_MAX_LENGTH = 300
+IMAGE_URL_MAX_LENGTH = 500
+_IMAGE_URL_SCHEMES = frozenset({"http", "https"})
+
+
+class ItemState(StrEnum):
+    """Dónde está el objeto (RN-14).
+
+    En este cambio todo objeto está disponible. Las transiciones entre estados (la
+    máquina de estados de los préstamos) llegan con los pedidos.
+    """
+
+    AVAILABLE = "available"  # lo tiene el dueño
+    LENT = "lent"  # lo tiene otro miembro
+    IN_TRANSFER = "in_transfer"  # tiene un pedido o una entrega en curso
+
+
+@dataclass(frozen=True)
+class Category:
+    """Una categoría del listado fijo (S-03). `slug` es su identificador estable."""
+
+    slug: str
+    name: str
+
+
+@dataclass(frozen=True)
+class Item:
+    """Un objeto. Sin `group_id` no está en ningún grupo y solo lo ve su dueño (S-04).
+
+    `requires_approval` es el campo `consultar` del brief (RN-12, RN-13).
+    """
+
+    id: UUID
+    owner_id: UUID
+    group_id: UUID | None
+    name: str
+    description: str | None
+    category: str
+    image_url: str | None
+    requires_approval: bool
+    state: ItemState
+    created_at: datetime
+
+
+class ItemNotFoundError(DomainError):
+    """El objeto no existe, o el usuario no lo puede ver: para él es lo mismo."""
+
+    message = "Ese objeto no existe (o no lo podés ver)."
+
+
+class NotItemOwnerError(DomainError):
+    message = "Solo el dueño del objeto puede hacer eso."
+
+
+class UnknownCategoryError(DomainError):
+    message = "Esa categoría no existe: elegí una del listado."
+
+
+class ItemNotWithOwnerError(DomainError):
+    message = "Primero el objeto tiene que volver a tus manos."
+
+
+def ensure_with_owner(item: Item) -> None:
+    """Eliminar, cambiar de grupo o quitar del grupo exige que lo tenga el dueño (RN-11)."""
+    if item.state is not ItemState.AVAILABLE:
+        raise ItemNotWithOwnerError
+
+
+class InvalidItemNameError(DomainError):
+    message = (
+        f"El nombre del objeto tiene que tener entre {ITEM_NAME_MIN_LENGTH} y "
+        f"{ITEM_NAME_MAX_LENGTH} caracteres."
+    )
+
+
+class InvalidItemDescriptionError(DomainError):
+    message = f"La descripción puede tener hasta {ITEM_DESCRIPTION_MAX_LENGTH} caracteres."
+
+
+class InvalidImageUrlError(DomainError):
+    message = (
+        f"La imagen tiene que ser una dirección http o https de hasta {IMAGE_URL_MAX_LENGTH} "
+        "caracteres."
+    )
+
+
+def normalize_item_name(raw: str) -> str:
+    """Quita los espacios de los extremos y valida el largo del nombre."""
+    name = raw.strip()
+    if not ITEM_NAME_MIN_LENGTH <= len(name) <= ITEM_NAME_MAX_LENGTH:
+        raise InvalidItemNameError
+    return name
+
+
+def normalize_item_description(raw: str | None) -> str | None:
+    """Quita los espacios de los extremos; una descripción vacía queda como `None`."""
+    if raw is None:
+        return None
+    description = raw.strip()
+    if len(description) > ITEM_DESCRIPTION_MAX_LENGTH:
+        raise InvalidItemDescriptionError
+    return description or None
+
+
+def normalize_image_url(raw: str | None) -> str | None:
+    """Quita los espacios de los extremos; una imagen vacía queda como `None`.
+
+    Solo se aceptan direcciones http o https con un host, así una URL como
+    `javascript:` o `data:` nunca llega a mostrarse en la interfaz.
+    """
+    if raw is None:
+        return None
+    url = raw.strip()
+    if not url:
+        return None
+    if len(url) > IMAGE_URL_MAX_LENGTH:
+        raise InvalidImageUrlError
+    parts = urlsplit(url)
+    if parts.scheme not in _IMAGE_URL_SCHEMES or not parts.hostname:
+        raise InvalidImageUrlError
+    return url

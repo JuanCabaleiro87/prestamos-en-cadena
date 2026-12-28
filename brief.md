@@ -34,10 +34,10 @@ Una app para prestar cosas (libros, juegos, herramientas) dentro de **grupos de 
 - **RN-11** El objeto solo se puede **eliminar, cambiar de grupo o quitar del grupo** cuando está en poder de su dueño.
 - **RN-12** Campos del objeto: nombre, descripción, categoría, imagen (URL) y **`consultar`** (booleano).
 - **RN-13** Si `consultar` es verdadero, cada préstamo o traspaso del objeto necesita la **aprobación del dueño**.
-- **[SUPUESTO] S-02** `consultar` es verdadero por defecto.
-- **[SUPUESTO] S-03** Las categorías salen de una tabla cargada por seed con un listado fijo, que incluye "Otra". El listado concreto se define al llegar a esa tarea.
-- **[SUPUESTO] S-04** Un objeto puede no estar en ningún grupo. En ese caso solo lo ve su dueño.
-- **[SUPUESTO] S-05** Límite de caracteres de la descripción: 300, igual que en el proyecto anterior.
+- **S-02** (confirmado) `consultar` es verdadero por defecto.
+- **S-03** (confirmado) Las categorías salen de una tabla cargada por seed con un listado fijo: Libros, Juegos de mesa, Videojuegos, Películas y series, Música, Herramientas, Electrónica, Cocina, Deportes, Camping y viajes, Ropa y disfraces, y Otra.
+- **S-04** (confirmado) Un objeto puede no estar en ningún grupo. En ese caso solo lo ve su dueño. Cuando el dueño sale de un grupo o lo quitan, sus objetos de ese grupo quedan sin grupo.
+- **S-05** (confirmado) Límite de caracteres de la descripción: 300, igual que en el proyecto anterior. El nombre es obligatorio, de 2 a 60 caracteres; la categoría es obligatoria, y la imagen es opcional (una URL http o https de hasta 500 caracteres).
 
 ### 2.4 Estados del objeto
 - **RN-14** Estados posibles:

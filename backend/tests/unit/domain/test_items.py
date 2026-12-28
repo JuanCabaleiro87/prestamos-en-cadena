@@ -1,0 +1,137 @@
+"""Reglas del objeto: sus datos (RN-12, S-05) y cuándo lo tiene su dueño (RN-11)."""
+
+from dataclasses import replace
+from datetime import UTC, datetime
+from uuid import uuid4
+
+import pytest
+
+from prestamos.domain.items import (
+    IMAGE_URL_MAX_LENGTH,
+    ITEM_DESCRIPTION_MAX_LENGTH,
+    ITEM_NAME_MAX_LENGTH,
+    ITEM_NAME_MIN_LENGTH,
+    InvalidImageUrlError,
+    InvalidItemDescriptionError,
+    InvalidItemNameError,
+    Item,
+    ItemNotWithOwnerError,
+    ItemState,
+    ensure_with_owner,
+    normalize_image_url,
+    normalize_item_description,
+    normalize_item_name,
+)
+
+
+def test_item_name_is_trimmed() -> None:
+    assert normalize_item_name("  Taladro percutor  ") == "Taladro percutor"
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["a" * ITEM_NAME_MIN_LENGTH, "a" * ITEM_NAME_MAX_LENGTH, "Catán: ciudades y caballeros"],
+)
+def test_valid_item_names(name: str) -> None:
+    assert normalize_item_name(name) == name
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["a" * (ITEM_NAME_MIN_LENGTH - 1), "a" * (ITEM_NAME_MAX_LENGTH + 1), "     "],
+)
+def test_invalid_item_names(name: str) -> None:
+    with pytest.raises(InvalidItemNameError):
+        normalize_item_name(name)
+
+
+def test_item_name_limits_follow_the_brief() -> None:
+    assert (ITEM_NAME_MIN_LENGTH, ITEM_NAME_MAX_LENGTH) == (2, 60)
+    assert ITEM_DESCRIPTION_MAX_LENGTH == 300
+
+
+def test_item_description_is_trimmed() -> None:
+    assert normalize_item_description("  Con mecha de 8 mm  ") == "Con mecha de 8 mm"
+
+
+@pytest.mark.parametrize("description", [None, "", "    "])
+def test_empty_item_description_is_none(description: str | None) -> None:
+    assert normalize_item_description(description) is None
+
+
+def test_item_description_at_the_limit() -> None:
+    description = "a" * ITEM_DESCRIPTION_MAX_LENGTH
+    assert normalize_item_description(description) == description
+
+
+def test_item_description_too_long() -> None:
+    with pytest.raises(InvalidItemDescriptionError):
+        normalize_item_description("a" * (ITEM_DESCRIPTION_MAX_LENGTH + 1))
+
+
+@pytest.mark.parametrize("url", [None, "", "   "])
+def test_empty_image_url_is_none(url: str | None) -> None:
+    assert normalize_image_url(url) is None
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://example.com/taladro.jpg",
+        "http://fotos.example.com/a?b=1",
+        "HTTPS://Example.com/x.png",
+    ],
+)
+def test_valid_image_urls(url: str) -> None:
+    assert normalize_image_url(f"  {url}  ") == url
+
+
+def test_image_url_at_the_limit() -> None:
+    base = "https://example.com/"
+    url = base + "a" * (IMAGE_URL_MAX_LENGTH - len(base))
+    assert normalize_image_url(url) == url
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "example.com/taladro.jpg",
+        "ftp://example.com/taladro.jpg",
+        "javascript:alert(1)",
+        "data:image/png;base64,AAAA",
+        "https://",
+        "https:///solo-ruta.jpg",
+        "https://example.com/" + "a" * IMAGE_URL_MAX_LENGTH,
+    ],
+)
+def test_invalid_image_urls(url: str) -> None:
+    with pytest.raises(InvalidImageUrlError):
+        normalize_image_url(url)
+
+
+AVAILABLE_ITEM = Item(
+    id=uuid4(),
+    owner_id=uuid4(),
+    group_id=None,
+    name="Taladro percutor",
+    description=None,
+    category="herramientas",
+    image_url=None,
+    requires_approval=True,
+    state=ItemState.AVAILABLE,
+    created_at=datetime(2026, 12, 28, tzinfo=UTC),
+)
+
+
+def test_states_follow_the_brief() -> None:
+    assert {state.value for state in ItemState} == {"available", "lent", "in_transfer"}
+
+
+def test_available_item_is_with_its_owner() -> None:
+    ensure_with_owner(AVAILABLE_ITEM)
+
+
+@pytest.mark.parametrize("state", [ItemState.LENT, ItemState.IN_TRANSFER])
+def test_item_away_from_its_owner(state: ItemState) -> None:
+    with pytest.raises(ItemNotWithOwnerError):
+        ensure_with_owner(replace(AVAILABLE_ITEM, state=state))

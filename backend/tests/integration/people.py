@@ -10,10 +10,13 @@ from uuid import UUID
 
 from fastapi import status
 from httpx import AsyncClient
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from prestamos.adapters.persistence.groups import SqlAlchemyGroupRepository
+from prestamos.adapters.persistence.models import ItemRecord
 from prestamos.domain.groups import Membership
+from prestamos.domain.items import ItemState
 
 
 @dataclass(frozen=True)
@@ -54,3 +57,29 @@ async def invite(admin: Person, group_id: UUID, username: str) -> UUID:
     )
     assert response.status_code == status.HTTP_201_CREATED, response.text
     return UUID(response.json()["id"])
+
+
+async def create_item(person: Person, name: str = "Taladro", group_id: UUID | None = None) -> UUID:
+    """Crea un objeto por la API (en la categoría Herramientas) y devuelve su id."""
+    response = await person.client.post(
+        "/api/items",
+        json={
+            "name": name,
+            "category": "herramientas",
+            "group_id": str(group_id) if group_id else None,
+        },
+    )
+    assert response.status_code == status.HTTP_201_CREATED, response.text
+    return UUID(response.json()["id"])
+
+
+async def set_state(engine: AsyncEngine, item_id: UUID, state: ItemState) -> None:
+    """Cambia el estado del objeto directo en la base.
+
+    Hasta que existan los préstamos, es la única forma de tener un objeto que no está en
+    poder de su dueño (RN-11).
+    """
+    async with AsyncSession(engine) as session, session.begin():
+        await session.execute(
+            update(ItemRecord).where(ItemRecord.id == item_id).values(state=state)
+        )

@@ -66,6 +66,16 @@ describe('SiteHeader', () => {
     expect(link).toHaveAttribute('href', '/invitaciones');
   });
 
+  it('con sesión muestra el enlace a mis objetos', async () => {
+    signedIn();
+    renderWithProviders(<SiteHeader />);
+
+    expect(await screen.findByRole('link', { name: 'Mis objetos' })).toHaveAttribute(
+      'href',
+      '/objetos',
+    );
+  });
+
   it('con invitaciones pendientes muestra cuántas son', async () => {
     signedIn([{ id: 'a' }, { id: 'b' }]);
     renderWithProviders(<SiteHeader />);

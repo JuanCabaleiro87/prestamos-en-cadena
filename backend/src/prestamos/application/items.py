@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from uuid import UUID, uuid7
 
-from prestamos.domain.groups import GroupNotFoundError
+from prestamos.domain.groups import Group, GroupNotFoundError
 from prestamos.domain.items import (
     Category,
     Item,
@@ -18,7 +18,7 @@ from prestamos.domain.items import (
 from prestamos.domain.users import User
 from prestamos.ports.clock import Clock
 from prestamos.ports.groups import GroupRepository
-from prestamos.ports.items import CategoryRepository, ItemRepository
+from prestamos.ports.items import CategoryRepository, ItemRepository, ItemView
 
 
 @dataclass(frozen=True)
@@ -99,6 +99,19 @@ async def get_owned_item(
     if item.owner_id != user.id:
         raise NotItemOwnerError
     return item
+
+
+async def list_my_items(owner: User, *, items: ItemRepository) -> list[ItemView]:
+    """Los objetos de `owner`, por nombre, con el grupo en el que está cada uno."""
+    return await items.list_for_owner(owner.id)
+
+
+async def list_group_items(group: Group, *, items: ItemRepository) -> list[ItemView]:
+    """Los objetos del grupo, de todos sus miembros, por nombre (RN-16).
+
+    Recibe el grupo ya autorizado: quien lo pide es miembro (ver `get_member_group`).
+    """
+    return await items.list_for_group(group.id)
 
 
 async def _can_see(item: Item, user: User, groups: GroupRepository) -> bool:

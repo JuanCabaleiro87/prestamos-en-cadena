@@ -220,7 +220,13 @@ async def edit(body: EditItemRequest, item: OwnedItem, ports: ItemsPorts) -> Ite
 @router.put(
     "/{item_id}/group",
     summary="Cambiar el grupo de un objeto",
-    responses=error_responses({**NOT_THE_OWNER, **NOT_WITH_OWNER}),
+    responses=error_responses(
+        {
+            **NOT_THE_OWNER,
+            **NOT_WITH_OWNER,
+            status.HTTP_404_NOT_FOUND: "El objeto o el grupo no existen, o no los podés ver.",
+        }
+    ),
 )
 async def set_group(body: SetItemGroupRequest, item: OwnedItem, ports: ItemsPorts) -> ItemResponse:
     """Lo pone en un grupo, lo cambia o lo quita (RN-10), solo si lo tiene su dueño (RN-11).

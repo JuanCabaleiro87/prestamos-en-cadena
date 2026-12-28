@@ -39,5 +39,5 @@
 
 ## 6. Cierre
 
-- [ ] 6.1 Probar a mano el flujo con dos usuarios y los dos servidores: cargar objetos con y sin imagen, ponerlos en un grupo, verlos desde el otro miembro, intentar editar uno ajeno, cambiarlo de grupo, quitarlo, eliminarlo, y salir del grupo con objetos para ver que quedan sin grupo. Borrar las cuentas de prueba al terminar.
-- [ ] 6.2 Actualizar `CLAUDE.md` (`VisibleItem` y `OwnedItem`, el seed excluido del `TRUNCATE`, el estado del objeto) y agregar al issue del cambio 4 los recordatorios de la decisión 5 y la 6 del diseño. Correr `openspec validate objetos --strict` y `just check`.
+- [x] 6.1 Probar a mano el flujo con dos usuarios y los dos servidores: cargar objetos con y sin imagen, ponerlos en un grupo, verlos desde el otro miembro, intentar editar uno ajeno, cambiarlo de grupo, quitarlo, eliminarlo, y salir del grupo con objetos para ver que quedan sin grupo. Borrar las cuentas de prueba al terminar.
+- [x] 6.2 Actualizar `CLAUDE.md` (`VisibleItem` y `OwnedItem`, el seed excluido del `TRUNCATE`, el estado del objeto) y agregar al issue del cambio 4 los recordatorios de la decisión 5 y la 6 del diseño. Correr `openspec validate objetos --strict` y `just check`.

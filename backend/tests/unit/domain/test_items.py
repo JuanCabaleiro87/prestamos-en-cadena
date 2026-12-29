@@ -19,6 +19,7 @@ from prestamos.domain.items import (
     ItemAlreadyRequestedError,
     ItemNotInTransferError,
     ItemNotWithOwnerError,
+    ItemReclaimedError,
     ItemState,
     OwnItemRequestError,
     ensure_requestable,
@@ -222,3 +223,51 @@ def test_hand_over_changes_the_holder_and_lends_it() -> None:
 def test_hand_over_requires_a_transfer() -> None:
     with pytest.raises(ItemNotInTransferError):
         AVAILABLE_ITEM.hand_over(uuid4())
+
+
+RECLAIMED_AT = datetime(2026, 12, 29, 12, tzinfo=UTC)
+
+
+def reclaimed_lent_to(holder_id: UUID) -> Item:
+    return replace(lent_to(holder_id), reclaimed_at=RECLAIMED_AT)
+
+
+def test_new_item_is_not_reclaimed() -> None:
+    assert AVAILABLE_ITEM.reclaimed is False
+    assert reclaimed_lent_to(uuid4()).reclaimed is True
+
+
+def test_hand_over_to_the_owner_makes_it_available_again() -> None:
+    returned = reclaimed_lent_to(uuid4()).start_transfer().hand_over(OWNER_ID)
+
+    assert returned.holder_id == OWNER_ID
+    assert returned.state is ItemState.AVAILABLE
+    assert returned.reclaimed is False
+
+
+def test_hand_over_to_another_keeps_the_reclaim() -> None:
+    receiver = uuid4()
+
+    handed = reclaimed_lent_to(uuid4()).start_transfer().hand_over(receiver)
+
+    assert handed.state is ItemState.LENT
+    assert handed.reclaimed_at == RECLAIMED_AT
+
+
+def test_ended_transfer_keeps_the_reclaim() -> None:
+    ended = reclaimed_lent_to(uuid4()).start_transfer().end_transfer()
+
+    assert ended.state is ItemState.LENT
+    assert ended.reclaimed_at == RECLAIMED_AT
+
+
+def test_reclaimed_item_cannot_be_requested() -> None:
+    with pytest.raises(ItemReclaimedError):
+        ensure_requestable(reclaimed_lent_to(uuid4()), uuid4())
+
+
+def test_reclaimed_item_you_hold_says_you_hold_it() -> None:
+    holder = uuid4()
+
+    with pytest.raises(AlreadyHoldingItemError):
+        ensure_requestable(reclaimed_lent_to(holder), holder)

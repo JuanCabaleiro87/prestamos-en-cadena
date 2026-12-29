@@ -65,8 +65,15 @@ describe('ItemPage', () => {
     expect(screen.getByText('Prestado')).toBeInTheDocument();
   });
 
+  it('marca el objeto reclamado', async () => {
+    scenario(MATI, anItem({ state: 'lent', holder: MATI, reclaimed: true }));
+    renderWithProviders(<ItemPage itemId={ITEM_ID} />);
+
+    expect(await screen.findByText('Reclamado')).toBeInTheDocument();
+  });
+
   it('un miembro pide prestado un objeto disponible', async () => {
-    let current = anItem();
+    let current = anItem({ actions: ['request'] });
     server.use(
       http.get('/api/auth/me', () => HttpResponse.json(MATI)),
       http.get(ITEM_URL, () => HttpResponse.json(current)),
@@ -89,7 +96,7 @@ describe('ItemPage', () => {
   });
 
   it('si otro lo pidió antes, muestra el aviso', async () => {
-    scenario(MATI);
+    scenario(MATI, anItem({ actions: ['request'] }));
     server.use(
       http.post(`${ITEM_URL}/transfers`, () =>
         HttpResponse.json(
@@ -106,16 +113,103 @@ describe('ItemPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/Llegaste tarde/);
   });
 
-  it.each([
-    ['el dueño', LUCIA, anItem()],
-    ['quien ya lo tiene', MATI, anItem({ state: 'lent', holder: MATI })],
-    ['nadie si está en traspaso', MATI, anItem({ state: 'in_transfer' })],
-  ])('no ofrece pedirlo a %s', async (_who, me, item) => {
-    scenario(me, item);
+  it('sin acciones, no ofrece pedirlo, devolverlo ni reclamarlo', async () => {
+    scenario(MATI, anItem({ state: 'in_transfer' }));
     renderWithProviders(<ItemPage itemId={ITEM_ID} />);
 
     await screen.findByRole('heading', { name: 'Taladro' });
-    expect(screen.queryByRole('button', { name: 'Pedir prestado' })).not.toBeInTheDocument();
+    for (const name of ['Pedir prestado', 'Devolver', 'Reclamar']) {
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+    }
+  });
+
+  it('quien lo tiene lo devuelve después de confirmar', async () => {
+    let current = anItem({ state: 'lent', holder: MATI, actions: ['return'] });
+    const returned = vi.fn();
+    server.use(
+      http.get('/api/auth/me', () => HttpResponse.json(MATI)),
+      http.get(ITEM_URL, () => HttpResponse.json(current)),
+      http.post(`${ITEM_URL}/return`, () => {
+        returned();
+        current = anItem({ state: 'in_transfer', holder: MATI });
+        return HttpResponse.json({}, { status: 201 });
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<ItemPage itemId={ITEM_ID} />);
+
+    await user.click(await screen.findByRole('button', { name: 'Devolver' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveTextContent(/se lo devolvés a lucia/i);
+    await user.click(within(dialog).getByRole('button', { name: 'Sí, devolver' }));
+
+    expect(await screen.findByText('En traspaso')).toBeInTheDocument();
+    expect(returned).toHaveBeenCalledOnce();
+    expect(screen.getByText(/Falta que lucia confirme/)).toBeInTheDocument();
+  });
+
+  it('el dueño reclama después del aviso', async () => {
+    let current = anItem({ state: 'lent', holder: MATI, actions: ['reclaim'] });
+    server.use(
+      http.get('/api/auth/me', () => HttpResponse.json(LUCIA)),
+      http.get(ITEM_URL, () => HttpResponse.json(current)),
+      http.get('/api/categories', () => HttpResponse.json(CATEGORIES)),
+      http.get('/api/groups', () => HttpResponse.json([])),
+      http.post(`${ITEM_URL}/reclaim`, () => {
+        current = anItem({ state: 'lent', holder: MATI, reclaimed: true });
+        return HttpResponse.json(current);
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<ItemPage itemId={ITEM_ID} />);
+
+    await user.click(await screen.findByRole('button', { name: 'Reclamar' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog).toHaveTextContent(/se cancela cualquier traspaso en curso/);
+    expect(dialog).toHaveTextContent(/hasta que confirmes que lo recibiste/);
+    await user.click(within(dialog).getByRole('button', { name: 'Sí, reclamar' }));
+
+    expect(await screen.findByText('Reclamado')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reclamar' })).not.toBeInTheDocument();
+  });
+
+  it('si el dueño cancela el aviso, no reclama', async () => {
+    const reclaimed = vi.fn();
+    scenario(LUCIA, anItem({ state: 'lent', holder: MATI, actions: ['reclaim'] }));
+    server.use(
+      http.post(`${ITEM_URL}/reclaim`, () => {
+        reclaimed();
+        return HttpResponse.json({});
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<ItemPage itemId={ITEM_ID} />);
+
+    await user.click(await screen.findByRole('button', { name: 'Reclamar' }));
+    await user.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancelar' }),
+    );
+
+    expect(reclaimed).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Reclamar' })).toBeInTheDocument();
+  });
+
+  it('si no se puede reclamar, muestra el motivo', async () => {
+    scenario(LUCIA, anItem({ state: 'in_transfer', holder: MATI, actions: ['reclaim'] }));
+    server.use(
+      http.post(`${ITEM_URL}/reclaim`, () =>
+        HttpResponse.json({ detail: 'Ese objeto ya está volviendo a su dueño.' }, { status: 409 }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<ItemPage itemId={ITEM_ID} />);
+
+    await user.click(await screen.findByRole('button', { name: 'Reclamar' }));
+    await user.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Sí, reclamar' }),
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/ya está volviendo/);
   });
 
   it('el dueño cambia el objeto de grupo', async () => {

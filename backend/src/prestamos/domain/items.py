@@ -24,13 +24,22 @@ class ItemState(StrEnum):
         AVAILABLE ──start_transfer()──▶ IN_TRANSFER ──hand_over(to)──▶ LENT
         LENT      ──start_transfer()──▶ IN_TRANSFER
         IN_TRANSFER ──end_transfer()──▶ AVAILABLE (lo tiene el dueño) o LENT (no)
+    IN_TRANSFER ──hand_over(owner)──▶ AVAILABLE (la devolución, sin reclamo)
 
-    Que un objeto prestado vuelva a su dueño llega con la devolución.
+    Reclamado (RN-15) no es un estado: es una marca que se suma a cualquiera de ellos.
     """
 
     AVAILABLE = "available"  # lo tiene el dueño
     LENT = "lent"  # lo tiene otro miembro
     IN_TRANSFER = "in_transfer"  # tiene un pedido o una entrega en curso
+
+
+class ItemAction(StrEnum):
+    """Lo que un usuario puede hacer con un objeto, además de verlo."""
+
+    REQUEST = "request"
+    RETURN = "return"
+    RECLAIM = "reclaim"
 
 
 @dataclass(frozen=True)
@@ -47,7 +56,9 @@ class Item:
 
     `holder_id` es quien lo tiene ahora: no se guarda, se deduce de la cadena de custodia
     (RN-28). Sin eventos, lo tiene su dueño. `requires_approval` es el campo `consultar`
-    del brief (RN-12, RN-13).
+    del brief (RN-12, RN-13). `reclaimed_at` marca cuándo lo reclamó el dueño (RN-24), y
+    se borra cuando el objeto vuelve a sus manos. `returning`, como `holder_id`, no se
+    guarda: es verdadero si el traspaso en curso es una devolución.
     """
 
     id: UUID
@@ -61,6 +72,12 @@ class Item:
     requires_approval: bool
     state: ItemState
     created_at: datetime
+    reclaimed_at: datetime | None = None
+    returning: bool = False
+
+    @property
+    def reclaimed(self) -> bool:
+        return self.reclaimed_at is not None
 
     def start_transfer(self) -> Item:
         """Al pedirse, el objeto pasa a en traspaso, todavía con quien lo tiene (RN-19a)."""
@@ -78,9 +95,37 @@ class Item:
         return replace(self, state=state)
 
     def hand_over(self, to: UUID) -> Item:
-        """La entrega confirmada cambia quién lo tiene, y el objeto queda prestado (RN-22)."""
+        """La entrega confirmada cambia quién lo tiene (RN-22).
+
+        A otro miembro, el objeto queda prestado. Al dueño (la devolución), vuelve a estar
+        disponible y deja de estar reclamado (RN-26).
+        """
         self._ensure_in_transfer()
+        if to == self.owner_id:
+            return replace(self, holder_id=to, state=ItemState.AVAILABLE, reclaimed_at=None)
         return replace(self, holder_id=to, state=ItemState.LENT)
+
+    def actions_for(self, user_id: UUID) -> tuple[ItemAction, ...]:
+        """Lo que `user_id` puede hacer ahora, para que la interfaz no repita las reglas.
+
+        Pedir, con las reglas de `ensure_requestable`; devolver, quien lo tiene si no es
+        el dueño (RN-25); reclamar, el dueño si no lo tiene ni lo reclamó (RN-24). Con una
+        devolución en curso no queda nada por hacer: solo confirmarla o cancelarla.
+        """
+        if self.returning:
+            return ()
+        away = self.holder_id != self.owner_id
+        if user_id == self.owner_id:
+            return (ItemAction.RECLAIM,) if away and not self.reclaimed else ()
+        if user_id == self.holder_id:
+            return (ItemAction.RETURN,)
+        if self.state is ItemState.IN_TRANSFER or self.reclaimed:
+            return ()
+        return (ItemAction.REQUEST,)
+
+    def mark_reclaimed(self, now: datetime) -> Item:
+        """El dueño lo reclama: el objeto se queda con quien lo tiene, marcado (RN-24)."""
+        return replace(self, reclaimed_at=now)
 
     def _ensure_in_transfer(self) -> None:
         if self.state is not ItemState.IN_TRANSFER:
@@ -95,6 +140,10 @@ class ItemNotFoundError(DomainError):
 
 class NotItemOwnerError(DomainError):
     message = "Solo el dueño del objeto puede hacer eso."
+
+
+class NotItemHolderError(DomainError):
+    message = "Solo quien tiene el objeto lo puede devolver."
 
 
 class UnknownCategoryError(DomainError):
@@ -117,12 +166,17 @@ class ItemAlreadyRequestedError(DomainError):
     message = "Llegaste tarde: alguien ya pidió ese objeto. Probá cuando termine el traspaso."
 
 
+class ItemReclaimedError(DomainError):
+    message = "Su dueño lo reclamó: ahora solo puede volver a él."
+
+
 class ItemNotInTransferError(DomainError):
     message = "Ese objeto no tiene un traspaso en curso."
 
 
 def ensure_requestable(item: Item, requester_id: UUID) -> None:
-    """Un objeto no se pide si es propio, si ya se tiene (S-09) o si está en traspaso (RN-18).
+    """Un objeto no se pide si es propio, si ya se tiene (S-09), si está en traspaso o si
+    está reclamado (RN-18).
 
     El orden importa: a quien pide su propio objeto le sirve más saber que es suyo.
     """
@@ -130,6 +184,8 @@ def ensure_requestable(item: Item, requester_id: UUID) -> None:
         raise OwnItemRequestError
     if item.holder_id == requester_id:
         raise AlreadyHoldingItemError
+    if item.reclaimed:
+        raise ItemReclaimedError
     if item.state is ItemState.IN_TRANSFER:
         raise ItemAlreadyRequestedError
 

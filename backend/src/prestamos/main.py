@@ -22,7 +22,7 @@ from prestamos.adapters.http.memberships import invitations_router
 from prestamos.adapters.http.rate_limit import general_rate_limit, install_rate_limiter
 from prestamos.adapters.http.request_logging import RequestLoggingMiddleware
 from prestamos.adapters.http.security_headers import SecurityHeadersMiddleware
-from prestamos.adapters.http.transfers import item_transfers_router
+from prestamos.adapters.http.transfers import item_return_router, item_transfers_router
 from prestamos.adapters.http.transfers import router as transfers_router
 from prestamos.adapters.persistence.database import create_engine, create_session_factory
 from prestamos.adapters.security.passwords import Argon2PasswordHasher
@@ -91,6 +91,7 @@ def build_api_router() -> APIRouter:
     protected.include_router(items_router)
     protected.include_router(group_items_router)
     protected.include_router(item_transfers_router)
+    protected.include_router(item_return_router)
     protected.include_router(transfers_router)
 
     limited = APIRouter(

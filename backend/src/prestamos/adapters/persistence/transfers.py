@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from prestamos.adapters.persistence.models import ItemRecord, TransferRecord, UserRecord
-from prestamos.domain.transfers import Transfer, TransferStatus
+from prestamos.domain.transfers import Transfer, TransferKind, TransferStatus
 from prestamos.ports.transfers import TransferView
 
 _ACTIVE = [status.value for status in TransferStatus if status.is_active]
@@ -30,6 +30,9 @@ class SqlAlchemyTransferRepository:
                 needs_owner_approval=transfer.needs_owner_approval,
                 status=transfer.status,
                 created_at=transfer.created_at,
+                holder_approved_at=transfer.holder_approved_at,
+                owner_approved_at=transfer.owner_approved_at,
+                kind=transfer.kind,
             )
         )
         await self._session.flush()
@@ -52,6 +55,16 @@ class SqlAlchemyTransferRepository:
             select(TransferRecord)
             .where(TransferRecord.id == transfer_id)
             # Se bloquea después del objeto, siempre en ese orden (ADR 0006).
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return _to_domain(record) if record else None
+
+    async def get_active_for_item_for_update(self, item_id: UUID) -> Transfer | None:
+        record = await self._session.scalar(
+            select(TransferRecord)
+            .where(TransferRecord.item_id == item_id, TransferRecord.status.in_(_ACTIVE))
+            # Como mucho hay uno (índice único parcial), y se bloquea después del objeto.
             .with_for_update()
             .execution_options(populate_existing=True)
         )
@@ -112,4 +125,5 @@ def _to_domain(record: TransferRecord) -> Transfer:
         owner_approved_at=record.owner_approved_at,
         closed_at=record.closed_at,
         closed_by=record.closed_by,
+        kind=TransferKind(record.kind),
     )

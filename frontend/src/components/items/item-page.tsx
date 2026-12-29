@@ -3,13 +3,13 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { ApiError, HTTP_NOT_FOUND, UNEXPECTED_ERROR_MESSAGE } from '@/api/errors';
-import { Badge } from '@/components/ui/badge';
-import { RequestItemButton } from '@/components/transfers/request-item-button';
+import { ItemActions } from '@/components/transfers/item-actions';
 import { Button } from '@/components/ui/button';
 import { useSession } from '@/lib/auth/use-session';
-import { holderText, STATE_LABELS } from '@/lib/items/item';
+import { holderText } from '@/lib/items/item';
 import { useItem } from '@/lib/items/queries';
 import { DeleteItemButton } from './delete-item-button';
+import { ItemBadges } from './item-badges';
 import { EditItemForm } from './edit-item-form';
 import { ItemGroupSelect } from './item-group-select';
 import { ItemImage } from './item-image';
@@ -63,7 +63,7 @@ export function ItemPage({ itemId }: { itemId: string }) {
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <Badge variant="secondary">{STATE_LABELS[item.state]}</Badge>
+            <ItemBadges item={item} />
             <span>{item.category.name}</span>
             {holderText(item) && <span className="font-medium">{holderText(item)}</span>}
             {!isOwner && <span className="text-muted-foreground">De {item.owner.username}</span>}
@@ -77,7 +77,7 @@ export function ItemPage({ itemId }: { itemId: string }) {
           </p>
         </div>
       </header>
-      {!isOwner && <RequestItemButton item={item} userId={me?.id} />}
+      <ItemActions item={item} />
       {isOwner && (
         <section className="flex max-w-md flex-col gap-4">
           <ItemGroupSelect

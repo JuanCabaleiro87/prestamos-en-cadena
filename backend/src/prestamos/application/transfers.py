@@ -1,4 +1,5 @@
-"""Casos de uso de los pedidos: pedir, aprobar, rechazar, cancelar y confirmar (RN-17 a RN-23a).
+"""Casos de uso de los traspasos: pedir, aprobar, rechazar, cancelar y confirmar (RN-17 a
+RN-23a), y devolver y reclamar (RN-24 a RN-26).
 
 Toda operación que cambia un objeto o su pedido bloquea primero la fila del objeto y
 recién después lee el pedido: así las operaciones simultáneas sobre un mismo objeto se
@@ -10,7 +11,13 @@ from uuid import UUID, uuid7
 
 from prestamos.domain.custody import CustodyEvent
 from prestamos.domain.items import Item, ItemNotFoundError
-from prestamos.domain.transfers import Transfer, TransferNotFoundError, request_transfer
+from prestamos.domain.transfers import (
+    Transfer,
+    TransferNotFoundError,
+    reclaim,
+    request_transfer,
+    return_item,
+)
 from prestamos.domain.users import User
 from prestamos.ports.clock import Clock
 from prestamos.ports.custody import CustodyRepository
@@ -109,6 +116,39 @@ async def confirm_transfer(transfer: Transfer, user: User, *, ports: TransferPor
     return completed
 
 
+async def reclaim_item(item: Item, user: User, *, ports: TransferPorts) -> Item:
+    """El dueño reclama su objeto: queda marcado, con quien lo tiene (RN-24).
+
+    Bloquea el objeto y después su traspaso en curso (ADR 0006): un pedido se cancela
+    (RN-24a), y una devolución en curso impide el reclamo (S-16).
+    """
+    current, active = await _lock_item(item, ports)
+    reclaimed, cancelled = reclaim(current, user.id, active, now=ports.clock.now())
+    if cancelled is not None:
+        await ports.transfers.update(cancelled)
+    await ports.items.update(reclaimed)
+    return reclaimed
+
+
+async def return_item_to_owner(item: Item, user: User, *, ports: TransferPorts) -> Transfer:
+    """Quien tiene el objeto se lo devuelve al dueño (RN-25), con el mismo orden de locks.
+
+    Si había un pedido en curso, se cancela. La devolución queda esperando que el dueño
+    confirme que lo recibió (RN-26).
+    """
+    current, active = await _lock_item(item, ports)
+    in_transfer, cancelled, returning = return_item(
+        current, user.id, active, transfer_id=uuid7(), now=ports.clock.now()
+    )
+    if cancelled is not None:
+        # Se cierra antes de crear la devolución: el índice único admite un solo
+        # traspaso en curso por objeto.
+        await ports.transfers.update(cancelled)
+    await ports.transfers.add(returning)
+    await ports.items.update(in_transfer)
+    return returning
+
+
 async def get_involved_transfer(
     transfer_id: UUID, user: User, *, transfers: TransferRepository
 ) -> Transfer:
@@ -134,6 +174,17 @@ async def view_transfer(transfer: Transfer, *, transfers: TransferRepository) ->
 async def list_my_transfers(user: User, *, transfers: TransferRepository) -> list[TransferView]:
     """Los pedidos en curso en los que participa `user`, del más nuevo al más viejo."""
     return await transfers.list_active_for(user.id)
+
+
+async def _lock_item(item: Item, ports: TransferPorts) -> tuple[Item, Transfer | None]:
+    """Bloquea el objeto y después su traspaso en curso, si hay (ver ADR 0006).
+
+    Devuelve los dos releídos. Si el objeto se eliminó mientras tanto, no existe.
+    """
+    current = await ports.items.get_for_update(item.id)
+    if current is None:
+        raise ItemNotFoundError
+    return current, await ports.transfers.get_active_for_item_for_update(item.id)
 
 
 async def _lock(transfer: Transfer, ports: TransferPorts) -> tuple[Item, Transfer]:

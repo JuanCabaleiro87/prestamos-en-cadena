@@ -17,6 +17,7 @@ from prestamos.adapters.http.dependencies import (
     ItemsPorts,
     MemberGroup,
     OwnedItem,
+    TransfersPorts,
     VisibleItem,
 )
 from prestamos.adapters.http.errors import error_responses
@@ -33,12 +34,14 @@ from prestamos.application.items import (
     set_item_group,
     view_item,
 )
+from prestamos.application.transfers import reclaim_item
 from prestamos.domain.items import (
     IMAGE_URL_MAX_LENGTH,
     ITEM_DESCRIPTION_MAX_LENGTH,
     ITEM_NAME_MAX_LENGTH,
     ITEM_NAME_MIN_LENGTH,
     Category,
+    ItemAction,
     ItemState,
 )
 from prestamos.ports.items import ItemView
@@ -124,7 +127,12 @@ class ItemGroupResponse(BaseModel):
 
 class ItemResponse(BaseModel):
     """Un objeto con su dueño, quien lo tiene ahora (RN-16), su categoría y su grupo
-    (`null` si no está en ninguno)."""
+    (`null` si no está en ninguno).
+
+    `reclaimed` es la marca de RN-15. `actions` sale del dominio: lo que puede hacer
+    quien pregunta (pedirlo, devolverlo o reclamarlo), para que la interfaz no repita
+    las reglas.
+    """
 
     id: UUID
     name: str
@@ -137,9 +145,11 @@ class ItemResponse(BaseModel):
     holder: OwnerResponse
     group: ItemGroupResponse | None
     created_at: datetime
+    reclaimed: bool
+    actions: list[ItemAction]
 
     @classmethod
-    def from_view(cls, view: ItemView) -> ItemResponse:
+    def from_view(cls, view: ItemView, user_id: UUID) -> ItemResponse:
         item = view.item
         group = (
             ItemGroupResponse(id=item.group_id, name=view.group_name)
@@ -158,6 +168,8 @@ class ItemResponse(BaseModel):
             holder=OwnerResponse(id=item.holder_id, username=view.holder_username),
             group=group,
             created_at=item.created_at,
+            reclaimed=item.reclaimed,
+            actions=list(item.actions_for(user_id)),
         )
 
 
@@ -183,25 +195,28 @@ async def create(body: CreateItemRequest, user: CurrentUser, ports: ItemsPorts) 
         requires_approval=body.requires_approval,
     )
     item = await create_item(data, user, body.group_id, ports=ports)
-    return ItemResponse.from_view(await view_item(item, items=ports.items))
+    return ItemResponse.from_view(await view_item(item, items=ports.items), user.id)
 
 
 @router.get("", summary="Mis objetos")
 async def list_mine(user: CurrentUser, items: Items) -> list[ItemResponse]:
     """Mis objetos, por nombre, con el grupo en el que está cada uno."""
-    return [ItemResponse.from_view(view) for view in await list_my_items(user, items=items)]
+    return [
+        ItemResponse.from_view(view, user.id) for view in await list_my_items(user, items=items)
+    ]
 
 
 @router.get("/{item_id}", summary="Ver un objeto", responses=error_responses(ITEM_NOT_FOUND))
-async def detail(item: VisibleItem, items: Items) -> ItemResponse:
+async def detail(item: VisibleItem, user: CurrentUser, items: Items) -> ItemResponse:
     """Lo ven su dueño y los miembros del grupo en el que está."""
-    return ItemResponse.from_view(await view_item(item, items=items))
+    return ItemResponse.from_view(await view_item(item, items=items), user.id)
 
 
 @group_items_router.get("", summary="Objetos del grupo", responses=error_responses(GROUP_NOT_FOUND))
-async def group_items(group: MemberGroup, items: Items) -> list[ItemResponse]:
+async def group_items(group: MemberGroup, user: CurrentUser, items: Items) -> list[ItemResponse]:
     """Los objetos del grupo, de todos sus miembros, por nombre (RN-16)."""
-    return [ItemResponse.from_view(view) for view in await list_group_items(group, items=items)]
+    views = await list_group_items(group, items=items)
+    return [ItemResponse.from_view(view, user.id) for view in views]
 
 
 @router.patch(
@@ -219,7 +234,7 @@ async def edit(body: EditItemRequest, item: OwnedItem, ports: ItemsPorts) -> Ite
         requires_approval=body.requires_approval,
     )
     edited = await edit_item(item, changes, ports=ports)
-    return ItemResponse.from_view(await view_item(edited, items=ports.items))
+    return ItemResponse.from_view(await view_item(edited, items=ports.items), item.owner_id)
 
 
 @router.put(
@@ -239,7 +254,7 @@ async def set_group(body: SetItemGroupRequest, item: OwnedItem, ports: ItemsPort
     Un grupo del que el dueño no es miembro responde 404, como en las rutas de grupo.
     """
     moved = await set_item_group(item, body.group_id, ports=ports)
-    return ItemResponse.from_view(await view_item(moved, items=ports.items))
+    return ItemResponse.from_view(await view_item(moved, items=ports.items), item.owner_id)
 
 
 @router.delete(
@@ -251,3 +266,20 @@ async def set_group(body: SetItemGroupRequest, item: OwnedItem, ports: ItemsPort
 async def delete(item: OwnedItem, ports: ItemsPorts) -> None:
     """Solo si lo tiene su dueño (RN-11)."""
     await delete_item(item, ports=ports)
+
+
+@router.post(
+    "/{item_id}/reclaim",
+    summary="Reclamar un objeto",
+    responses=error_responses(
+        {
+            **NOT_THE_OWNER,
+            status.HTTP_409_CONFLICT: "Lo tiene su dueño, ya está reclamado o está volviendo.",
+        }
+    ),
+)
+async def reclaim(item: OwnedItem, user: CurrentUser, ports: TransfersPorts) -> ItemResponse:
+    """El dueño lo reclama, lo tenga quien lo tenga (RN-24): queda marcado y se cancela el
+    pedido en curso (RN-24a). Después, solo se puede devolver."""
+    reclaimed = await reclaim_item(item, user, ports=ports)
+    return ItemResponse.from_view(await view_item(reclaimed, items=ports.items), item.owner_id)

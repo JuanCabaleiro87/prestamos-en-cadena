@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { renderWithProviders } from '@/test/render';
 import { server } from '@/test/server';
 import { SiteHeader } from './site-header';
-import { aTransfer } from './transfers/transfer-fixtures';
+import { aReturn, aTransfer } from './transfers/transfer-fixtures';
 
 // vi.hoisted corre antes de los imports, así el doble existe cuando vi.mock lo pide.
 const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
@@ -122,6 +122,15 @@ describe('SiteHeader', () => {
     const link = await screen.findByRole('link', { name: 'Pedidos (2 esperan tu respuesta)' });
     expect(link).toHaveAttribute('href', '/pedidos');
     expect(link).toHaveTextContent('2');
+  });
+
+  it('una devolución por confirmar también cuenta', async () => {
+    signedIn([], [aReturn()]);
+    renderWithProviders(<SiteHeader />);
+
+    expect(
+      await screen.findByRole('link', { name: 'Pedidos (1 espera tu respuesta)' }),
+    ).toBeInTheDocument();
   });
 
   it('sin pedidos para responder, el enlace no lleva número', async () => {

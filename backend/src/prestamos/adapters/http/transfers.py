@@ -15,6 +15,7 @@ from prestamos.adapters.http.dependencies import (
     InvolvedTransfer,
     Transfers,
     TransfersPorts,
+    VisibleItem,
 )
 from prestamos.adapters.http.errors import error_responses
 from prestamos.application.transfers import (
@@ -24,13 +25,15 @@ from prestamos.application.transfers import (
     list_my_transfers,
     reject_transfer,
     request_item,
+    return_item_to_owner,
     view_transfer,
 )
-from prestamos.domain.transfers import TransferAction, TransferStatus
+from prestamos.domain.transfers import TransferAction, TransferKind, TransferStatus
 from prestamos.domain.users import User
 from prestamos.ports.transfers import TransferView
 
 item_transfers_router = APIRouter(prefix="/items/{item_id}/transfers", tags=["pedidos"])
+item_return_router = APIRouter(prefix="/items/{item_id}", tags=["pedidos"])
 router = APIRouter(prefix="/transfers", tags=["pedidos"])
 
 ITEM_NOT_FOUND = {status.HTTP_404_NOT_FOUND: "El objeto no existe, o no sos miembro de su grupo."}
@@ -58,11 +61,15 @@ class TransferItemResponse(BaseModel):
 class TransferResponse(BaseModel):
     """Un pedido con su objeto, sus tres participantes y lo que puede hacer quien pregunta.
 
+    `kind` dice si es un pedido o una devolución al dueño (RN-25). `requester` es quien
+    va a recibir el objeto: en una devolución, el dueño.
+
     `actions` sale del dominio: la interfaz dibuja un botón por cada una, sin repetir las
     reglas de quién puede hacer qué y cuándo.
     """
 
     id: UUID
+    kind: TransferKind
     item: TransferItemResponse
     requester: PersonResponse
     holder: PersonResponse
@@ -79,6 +86,7 @@ class TransferResponse(BaseModel):
         transfer = view.transfer
         return cls(
             id=transfer.id,
+            kind=transfer.kind,
             item=TransferItemResponse(id=transfer.item_id, name=view.item_name),
             requester=PersonResponse(id=transfer.requester_id, username=view.requester_username),
             holder=PersonResponse(id=transfer.holder_id, username=view.holder_username),
@@ -102,6 +110,28 @@ async def request(item_id: UUID, user: CurrentUser, ports: TransfersPorts) -> Tr
     """El pedido le llega a quien tiene el objeto, y el objeto pasa a en traspaso (RN-19a)."""
     transfer = await request_item(item_id, user, ports=ports)
     view = await view_transfer(transfer, transfers=ports.transfers)
+    return TransferResponse.from_view(view, user)
+
+
+@item_return_router.post(
+    "/return",
+    status_code=status.HTTP_201_CREATED,
+    summary="Devolver un objeto a su dueño",
+    responses=error_responses(
+        {
+            **ITEM_NOT_FOUND,
+            status.HTTP_403_FORBIDDEN: "Lo ves, pero no lo tenés vos.",
+            status.HTTP_409_CONFLICT: "Ya lo tiene su dueño, o ya está volviendo.",
+        }
+    ),
+)
+async def return_to_owner(
+    item: VisibleItem, user: CurrentUser, ports: TransfersPorts
+) -> TransferResponse:
+    """Quien lo tiene se lo devuelve al dueño, venga de donde venga (RN-25). Si tenía un
+    pedido en curso, se cancela. Queda en traspaso hasta que el dueño confirma (RN-26)."""
+    returning = await return_item_to_owner(item, user, ports=ports)
+    view = await view_transfer(returning, transfers=ports.transfers)
     return TransferResponse.from_view(view, user)
 
 

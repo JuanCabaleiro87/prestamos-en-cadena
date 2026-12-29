@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { LUCIA, MATI } from '@/components/items/item-fixtures';
 import { renderWithProviders } from '@/test/render';
 import { server } from '@/test/server';
-import { ANA, aTransfer, CATAN, TRANSFER_ID } from './transfer-fixtures';
+import { ANA, aReturn, aTransfer, CATAN, TRANSFER_ID } from './transfer-fixtures';
 import { TransferList } from './transfer-list';
 import type { Transfer } from '@/lib/transfers/transfer';
 
@@ -142,6 +142,38 @@ describe('TransferList', () => {
     const card = await screen.findByRole('listitem');
     expect(card).toHaveTextContent('ana le pidió tu Catán a mati');
     expect(card).toHaveTextContent('Falta la respuesta de mati y la tuya');
+  });
+
+  it('al dueño le muestra la devolución para confirmarla', async () => {
+    scenario(LUCIA, [aReturn()]);
+    const calls = onAction('confirm', aReturn({ status: 'completed', actions: [] }));
+    const user = userEvent.setup();
+    renderWithProviders(<TransferList />);
+
+    const card = await screen.findByRole('listitem');
+    expect(card).toHaveTextContent('mati te está devolviendo Catán');
+    expect(card).toHaveTextContent('Cuando lo tengas en tus manos, confirmá que lo recibiste.');
+    expect(
+      within(card).getByRole('button', { name: 'Cancelar la devolución' }),
+    ).toBeInTheDocument();
+    server.use(http.get('/api/transfers', () => HttpResponse.json([])));
+    await user.click(within(card).getByRole('button', { name: 'Ya lo recibí' }));
+
+    expect(await screen.findByText(/No tenés pedidos en curso/)).toBeInTheDocument();
+    expect(calls).toEqual(['confirm']);
+  });
+
+  it('a quien devuelve le dice que falta la confirmación del dueño', async () => {
+    scenario(MATI, [aReturn({ actions: ['cancel'] })]);
+    const user = userEvent.setup();
+    renderWithProviders(<TransferList />);
+
+    const card = await screen.findByRole('listitem');
+    expect(card).toHaveTextContent('Le estás devolviendo Catán a lucia');
+    expect(card).toHaveTextContent('Falta que lucia confirme que lo recibió.');
+    expect(within(card).queryByRole('button', { name: 'Ya lo recibí' })).not.toBeInTheDocument();
+    await user.click(within(card).getByRole('button', { name: 'Cancelar la devolución' }));
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent(/sigue con vos/);
   });
 
   it('si la acción falla, muestra el motivo', async () => {

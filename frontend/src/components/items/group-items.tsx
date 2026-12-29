@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import { UNEXPECTED_ERROR_MESSAGE } from '@/api/errors';
-import { Badge } from '@/components/ui/badge';
-import { holderText, STATE_LABELS } from '@/lib/items/item';
+import { ItemBadges } from '@/components/items/item-badges';
+import { holderText } from '@/lib/items/item';
 import { useGroupItems } from '@/lib/items/queries';
 import { ItemImage } from './item-image';
 
@@ -37,7 +37,7 @@ export function GroupItems({ groupId }: { groupId: string }) {
                 <span className="flex flex-1 flex-col gap-1">
                   <span className="flex items-center justify-between gap-2 font-medium">
                     {item.name}
-                    <Badge variant="secondary">{STATE_LABELS[item.state]}</Badge>
+                    <ItemBadges item={item} />
                   </span>
                   <span className="text-muted-foreground text-sm">{item.category.name}</span>
                   <span className="text-muted-foreground text-xs">De {item.owner.username}</span>

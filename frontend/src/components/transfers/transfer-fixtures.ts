@@ -11,6 +11,7 @@ export const CATAN = { id: '0193f0c6-7b3a-7000-8000-0000000000b3', name: 'Catán
 export function aTransfer(overrides: Partial<Transfer> = {}): Transfer {
   return {
     id: TRANSFER_ID,
+    kind: 'request',
     item: CATAN,
     requester: MATI,
     holder: LUCIA,
@@ -23,4 +24,17 @@ export function aTransfer(overrides: Partial<Transfer> = {}): Transfer {
     actions: ['approve', 'reject', 'cancel'],
     ...overrides,
   };
+}
+
+/** Mati le devuelve a lucia su Catán: aprobada desde que nace, falta que lucia confirme. */
+export function aReturn(overrides: Partial<Transfer> = {}): Transfer {
+  return aTransfer({
+    kind: 'return',
+    requester: LUCIA,
+    holder: MATI,
+    status: 'approved',
+    holder_approved: true,
+    actions: ['confirm', 'cancel'],
+    ...overrides,
+  });
 }

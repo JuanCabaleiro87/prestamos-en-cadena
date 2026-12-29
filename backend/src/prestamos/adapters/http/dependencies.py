@@ -23,7 +23,7 @@ from prestamos.adapters.persistence.items import (
     SqlAlchemyCategoryRepository,
     SqlAlchemyItemRepository,
 )
-from prestamos.adapters.persistence.items_in_play import NoItemsYet
+from prestamos.adapters.persistence.items_in_play import SqlAlchemyItemsInPlay
 from prestamos.adapters.persistence.users import SqlAlchemyUserRepository
 from prestamos.adapters.security.tokens import JwtSessionTokens
 from prestamos.application.auth import get_current_user
@@ -159,9 +159,8 @@ def get_item_repository(session: DbSession) -> ItemRepository:
     return SqlAlchemyItemRepository(session)
 
 
-def get_items_in_play() -> ItemsInPlay:
-    # Provisorio hasta el cambio 4: ver `adapters/persistence/items_in_play.py`.
-    return NoItemsYet()
+def get_items_in_play(session: DbSession) -> ItemsInPlay:
+    return SqlAlchemyItemsInPlay(session)
 
 
 Groups = Annotated[GroupRepository, Depends(get_group_repository)]

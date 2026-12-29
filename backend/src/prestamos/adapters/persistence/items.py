@@ -126,7 +126,7 @@ class SqlAlchemyItemRepository:
         ]
 
 
-def _holder_id() -> ColumnElement[UUID]:
+def holder_id_column() -> ColumnElement[UUID]:
     """Quién tiene el objeto: quien lo recibió en el último evento de su cadena, o su
     dueño si la cadena está vacía (RN-28). Es una subconsulta correlacionada, que usa el
     índice `(item_id, occurred_at)`.
@@ -143,7 +143,7 @@ def _holder_id() -> ColumnElement[UUID]:
 
 def _items_query() -> Select[ItemRecord, UUID]:
     """Los objetos no eliminados, con quién los tiene."""
-    return select(ItemRecord, _holder_id()).where(ItemRecord.deleted_at.is_(None))
+    return select(ItemRecord, holder_id_column()).where(ItemRecord.deleted_at.is_(None))
 
 
 def _views_query() -> Select[ItemRecord, UUID, str, str, str, str]:
@@ -154,7 +154,7 @@ def _views_query() -> Select[ItemRecord, UUID, str, str, str, str]:
     nombre llega como `None`, aunque SQLAlchemy lo tipa como `str` (la columna no admite
     nulos). `ItemView.group_name` lo declara opcional.
     """
-    holder_id = _holder_id()
+    holder_id = holder_id_column()
     owner, holder = aliased(UserRecord), aliased(UserRecord)
     return (
         select(

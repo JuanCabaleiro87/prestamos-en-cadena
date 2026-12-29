@@ -49,6 +49,20 @@ describe('GroupItems', () => {
     expect(within(drill).getByText('Lo tiene mati')).toBeInTheDocument();
   });
 
+  it('marca los objetos reclamados, junto a quién los tiene', async () => {
+    respondWith([
+      anItem({ state: 'lent', holder: MATI, reclaimed: true }),
+      anItem({ id: BOOK_ID, name: 'Rayuela' }),
+    ]);
+    renderWithProviders(<GroupItems groupId={WORKSHOP.id} />);
+
+    const drill = await screen.findByRole('link', { name: /Taladro/ });
+    expect(within(drill).getByText('Reclamado')).toBeInTheDocument();
+    expect(within(drill).getByText('Lo tiene mati')).toBeInTheDocument();
+    const book = screen.getByRole('link', { name: /Rayuela/ });
+    expect(within(book).queryByText('Reclamado')).not.toBeInTheDocument();
+  });
+
   it('si la imagen no carga, muestra la inicial del objeto', async () => {
     respondWith([anItem({ image_url: 'https://example.com/rota.jpg' })]);
     renderWithProviders(<GroupItems groupId={WORKSHOP.id} />);

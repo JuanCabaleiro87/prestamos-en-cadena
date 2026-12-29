@@ -42,6 +42,14 @@ describe('ItemList', () => {
     expect(within(drill).getByText('Lo tiene mati')).toBeInTheDocument();
   });
 
+  it('marca los objetos reclamados', async () => {
+    respondWith([anItem({ state: 'lent', holder: MATI, reclaimed: true })]);
+    renderWithProviders(<ItemList />);
+
+    const drill = await screen.findByRole('link', { name: /Taladro/ });
+    expect(within(drill).getByText('Reclamado')).toBeInTheDocument();
+  });
+
   it('no dice quién lo tiene si está con su dueño', async () => {
     respondWith([anItem()]);
     renderWithProviders(<ItemList />);

@@ -11,6 +11,7 @@ export const CATAN = { id: '0193f0c6-7b3a-7000-8000-0000000000b3', name: 'Catán
 export function aTransfer(overrides: Partial<Transfer> = {}): Transfer {
   return {
     id: TRANSFER_ID,
+    kind: 'request',
     item: CATAN,
     requester: MATI,
     holder: LUCIA,

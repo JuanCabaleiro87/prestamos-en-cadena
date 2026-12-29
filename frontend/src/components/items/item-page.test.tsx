@@ -65,6 +65,13 @@ describe('ItemPage', () => {
     expect(screen.getByText('Prestado')).toBeInTheDocument();
   });
 
+  it('marca el objeto reclamado', async () => {
+    scenario(MATI, anItem({ state: 'lent', holder: MATI, reclaimed: true }));
+    renderWithProviders(<ItemPage itemId={ITEM_ID} />);
+
+    expect(await screen.findByText('Reclamado')).toBeInTheDocument();
+  });
+
   it('un miembro pide prestado un objeto disponible', async () => {
     let current = anItem();
     server.use(

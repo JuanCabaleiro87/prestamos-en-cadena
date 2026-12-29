@@ -1,14 +1,17 @@
 """Datos de prueba para los tests de los repositorios contra la base."""
 
-from uuid import uuid7
+from datetime import datetime
+from uuid import UUID, uuid7
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from prestamos.adapters.persistence.groups import SqlAlchemyGroupRepository
 from prestamos.adapters.persistence.items import SqlAlchemyItemRepository
+from prestamos.adapters.persistence.models import CustodyEventRecord, TransferRecord
 from prestamos.adapters.persistence.users import SqlAlchemyUserRepository
 from prestamos.domain.groups import Group, Membership
 from prestamos.domain.items import Item, ItemState
+from prestamos.domain.transfers import TransferStatus
 from prestamos.domain.users import User
 from tests.fakes import NOW
 
@@ -53,3 +56,36 @@ async def add_item(
     )
     await SqlAlchemyItemRepository(session).add(item)
     return item
+
+
+def transfer_record(item: Item, requester: User, status: TransferStatus) -> TransferRecord:
+    return TransferRecord(
+        id=uuid7(),
+        item_id=item.id,
+        requester_id=requester.id,
+        holder_id=item.owner_id,
+        owner_id=item.owner_id,
+        needs_owner_approval=False,
+        status=status,
+        created_at=NOW,
+    )
+
+
+async def add_event(
+    session: AsyncSession, item: Item, origin: User, to: User, occurred_at: datetime = NOW
+) -> UUID:
+    """Registra en la cadena que el objeto pasó de `origin` a `to`, con su pedido completado."""
+    transfer = transfer_record(item, to, TransferStatus.COMPLETED)
+    session.add(transfer)
+    await session.flush()
+    event = CustodyEventRecord(
+        id=uuid7(),
+        item_id=item.id,
+        transfer_id=transfer.id,
+        from_user_id=origin.id,
+        to_user_id=to.id,
+        occurred_at=occurred_at,
+    )
+    session.add(event)
+    await session.flush()
+    return event.id

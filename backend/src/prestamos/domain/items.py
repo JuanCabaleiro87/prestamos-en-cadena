@@ -95,6 +95,10 @@ class Item:
             return replace(self, holder_id=to, state=ItemState.AVAILABLE, reclaimed_at=None)
         return replace(self, holder_id=to, state=ItemState.LENT)
 
+    def mark_reclaimed(self, now: datetime) -> Item:
+        """El dueño lo reclama: el objeto se queda con quien lo tiene, marcado (RN-24)."""
+        return replace(self, reclaimed_at=now)
+
     def _ensure_in_transfer(self) -> None:
         if self.state is not ItemState.IN_TRANSFER:
             raise ItemNotInTransferError

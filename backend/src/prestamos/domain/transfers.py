@@ -1,7 +1,8 @@
 """El pedido de un objeto y su máquina de estados (RN-19 a RN-23a).
 
 Un pedido cubre todo el traspaso, desde que alguien pide el objeto hasta que lo recibe
-(o hasta que se rechaza o se cancela). En la interfaz se llama "pedido".
+(o hasta que se rechaza o se cancela). En la interfaz se llama "pedido". La devolución al
+dueño (RN-25) es un traspaso más, de tipo `RETURN`, que nace aprobado.
 
     PENDING ──(todas las aprobaciones)──▶ APPROVED ──confirm()──▶ COMPLETED
        ├──reject()──▶ REJECTED
@@ -17,7 +18,12 @@ from enum import StrEnum
 from uuid import UUID
 
 from prestamos.domain.errors import DomainError
-from prestamos.domain.items import Item, ensure_requestable
+from prestamos.domain.items import (
+    AlreadyHoldingItemError,
+    Item,
+    NotItemOwnerError,
+    ensure_requestable,
+)
 
 
 class TransferStatus(StrEnum):
@@ -30,6 +36,11 @@ class TransferStatus(StrEnum):
     @property
     def is_active(self) -> bool:
         return self in {TransferStatus.PENDING, TransferStatus.APPROVED}
+
+
+class TransferKind(StrEnum):
+    REQUEST = "request"  # alguien pidió el objeto a quien lo tiene
+    RETURN = "return"  # quien lo tiene se lo devuelve al dueño
 
 
 class TransferAction(StrEnum):
@@ -67,14 +78,23 @@ class TransferClosedError(DomainError):
     message = "Ese traspaso ya terminó."
 
 
+class ItemAlreadyReclaimedError(DomainError):
+    message = "Ya lo reclamaste: ahora falta que te lo devuelvan."
+
+
+class ItemReturningError(DomainError):
+    message = "Ese objeto ya está volviendo a su dueño: solo falta que lo confirme."
+
+
 @dataclass(frozen=True)
 class Transfer:
     """El pedido de `requester_id` por un objeto que tiene `holder_id`.
 
     `holder_id` es quien tenía el objeto al pedirlo, y no cambia mientras dura el traspaso
-    (RN-21). `needs_owner_approval` se decide al pedir (RN-20): cambiar `consultar`
-    después no cambia las reglas de un pedido en curso. Es inmutable: cada transición
-    devuelve un pedido nuevo.
+    (RN-21). `requester_id` es quien lo va a recibir: en una devolución, el dueño.
+    `needs_owner_approval` se decide al pedir (RN-20): cambiar `consultar` después no
+    cambia las reglas de un pedido en curso. Es inmutable: cada transición devuelve un
+    pedido nuevo.
     """
 
     id: UUID
@@ -89,6 +109,11 @@ class Transfer:
     owner_approved_at: datetime | None = None
     closed_at: datetime | None = None
     closed_by: UUID | None = None
+    kind: TransferKind = TransferKind.REQUEST
+
+    @property
+    def is_return(self) -> bool:
+        return self.kind is TransferKind.RETURN
 
     def approve(self, user_id: UUID, now: datetime) -> Transfer:
         """Registra la aprobación de quien tiene el objeto o del dueño (RN-19, RN-20).
@@ -201,3 +226,27 @@ def request_transfer(
         created_at=now,
     )
     return item.start_transfer(), transfer
+
+
+def reclaim(
+    item: Item, user_id: UUID, active: Transfer | None, *, now: datetime
+) -> tuple[Item, Transfer | None]:
+    """El dueño reclama su objeto (RN-24): queda marcado, con quien lo tiene.
+
+    `active` es el traspaso en curso del objeto, si hay: un pedido se cancela (RN-24a),
+    y una devolución impide el reclamo, porque no tendría efecto (S-16). Devuelve el
+    objeto reclamado y el pedido cancelado, si hubo.
+    """
+    if user_id != item.owner_id:
+        raise NotItemOwnerError
+    if item.holder_id == item.owner_id:
+        raise AlreadyHoldingItemError
+    if active is not None and active.is_return:
+        raise ItemReturningError
+    if item.reclaimed:
+        raise ItemAlreadyReclaimedError
+    cancelled = None
+    if active is not None:
+        cancelled = active.cancel(user_id, now)
+        item = item.end_transfer()
+    return item.mark_reclaimed(now), cancelled

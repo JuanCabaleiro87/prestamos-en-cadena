@@ -54,18 +54,22 @@ describe('TransferList', () => {
   });
 
   it('aprobar manda la acción y vuelve a pedir el listado', async () => {
-    scenario(LUCIA, [aTransfer()]);
-    const calls = onAction('approve', aTransfer({ status: 'approved', actions: ['cancel'] }));
+    const approved = aTransfer({ status: 'approved', holder_approved: true, actions: ['cancel'] });
+    let current = [aTransfer()];
+    server.use(
+      http.get('/api/auth/me', () => HttpResponse.json(LUCIA)),
+      http.get('/api/transfers', () => HttpResponse.json(current)),
+      http.post(`${TRANSFER_URL}/approve`, () => {
+        current = [approved];
+        return HttpResponse.json(approved);
+      }),
+    );
     const user = userEvent.setup();
     renderWithProviders(<TransferList />);
 
     await user.click(await screen.findByRole('button', { name: 'Aprobar' }));
-    scenario(LUCIA, [
-      aTransfer({ status: 'approved', holder_approved: true, actions: ['cancel'] }),
-    ]);
 
     expect(await screen.findByText(/falta que mati confirme que lo recibió/)).toBeInTheDocument();
-    expect(calls).toEqual(['approve']);
     expect(screen.queryByRole('button', { name: 'Aprobar' })).not.toBeInTheDocument();
   });
 

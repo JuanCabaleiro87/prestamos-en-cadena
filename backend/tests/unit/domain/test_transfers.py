@@ -11,6 +11,8 @@ from prestamos.domain.transfers import (
     NotTransferParticipantActionError,
     Transfer,
     TransferAlreadyAnsweredError,
+    TransferClosedError,
+    TransferNotApprovedError,
     TransferNotPendingError,
     TransferStatus,
     request_transfer,
@@ -133,3 +135,78 @@ def test_approving_a_closed_transfer() -> None:
 
     with pytest.raises(TransferNotPendingError):
         closed.approve(OWNER, LATER)
+
+
+@pytest.mark.parametrize("rejecter", [OWNER, HOLDER])
+def test_any_pending_approver_can_reject(rejecter: UUID) -> None:
+    rejected = request(lent_item()).reject(rejecter, LATER)
+
+    assert rejected.status is TransferStatus.REJECTED
+    assert (rejected.closed_by, rejected.closed_at) == (rejecter, LATER)
+
+
+def test_who_already_approved_cannot_reject() -> None:
+    halfway = request(lent_item()).approve(OWNER, NOW)
+
+    with pytest.raises(TransferAlreadyAnsweredError):
+        halfway.reject(OWNER, LATER)
+
+
+def test_requester_cannot_reject() -> None:
+    with pytest.raises(NotTransferParticipantActionError):
+        request().reject(REQUESTER, LATER)
+
+
+@pytest.mark.parametrize("canceller", [OWNER, HOLDER, REQUESTER])
+def test_any_participant_can_cancel_a_pending_transfer(canceller: UUID) -> None:
+    cancelled = request(lent_item()).cancel(canceller, LATER)
+
+    assert cancelled.status is TransferStatus.CANCELLED
+    assert (cancelled.closed_by, cancelled.closed_at) == (canceller, LATER)
+
+
+def test_an_approved_transfer_can_be_cancelled() -> None:
+    approved = request().approve(OWNER, NOW)
+
+    assert approved.cancel(REQUESTER, LATER).status is TransferStatus.CANCELLED
+
+
+def test_outsider_cannot_cancel() -> None:
+    with pytest.raises(NotTransferParticipantActionError):
+        request().cancel(uuid4(), LATER)
+
+
+@pytest.mark.parametrize(
+    "status", [TransferStatus.REJECTED, TransferStatus.CANCELLED, TransferStatus.COMPLETED]
+)
+def test_a_finished_transfer_cannot_be_cancelled(status: TransferStatus) -> None:
+    with pytest.raises(TransferClosedError):
+        replace(request(), status=status).cancel(OWNER, LATER)
+
+
+def test_requester_confirms_an_approved_transfer() -> None:
+    completed = request().approve(OWNER, NOW).confirm(REQUESTER, LATER)
+
+    assert completed.status is TransferStatus.COMPLETED
+    assert (completed.closed_by, completed.closed_at) == (REQUESTER, LATER)
+
+
+def test_confirming_before_the_approvals() -> None:
+    with pytest.raises(TransferNotApprovedError):
+        request().confirm(REQUESTER, LATER)
+
+
+def test_only_the_requester_confirms() -> None:
+    approved = request().approve(OWNER, NOW)
+
+    with pytest.raises(NotTransferParticipantActionError):
+        approved.confirm(OWNER, LATER)
+
+
+def test_forbidden_comes_before_conflict() -> None:
+    closed = replace(request(), status=TransferStatus.COMPLETED)
+
+    with pytest.raises(NotTransferParticipantActionError):
+        closed.confirm(OWNER, LATER)
+    with pytest.raises(TransferClosedError):
+        closed.confirm(REQUESTER, LATER)

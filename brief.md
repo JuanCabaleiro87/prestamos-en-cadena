@@ -26,6 +26,7 @@ Una app para prestar cosas (libros, juegos, herramientas) dentro de **grupos de 
 - **RN-06** Para agregar a alguien, el administrador busca usuarios y le envía una **invitación**. El invitado puede **aceptarla o rechazarla**, y solo pasa a ser miembro si acepta.
 - **RN-07** Un miembro puede **salir del grupo** cuando quiera, con la misma restricción de RN-08.
 - **RN-08** No se puede quitar a un miembro (ni puede salir por su cuenta) mientras **tenga en su poder objetos de otros** o **tenga objetos propios prestados** dentro de ese grupo. Primero se tiene que devolver todo.
+  - (confirmado) También cuenta participar de un **traspaso en curso** del grupo (como quien pide, quien tiene el objeto o su dueño): primero se cancela o se completa.
 - **RN-08a** El administrador no puede salir de su propio grupo (sin traspaso de administración en el MVP).
 
 ### 2.3 Objetos
@@ -56,7 +57,7 @@ Una app para prestar cosas (libros, juegos, herramientas) dentro de **grupos de 
 - **RN-20** Si quien tiene el objeto no es el dueño y `consultar` es verdadero, el pedido también necesita la **aprobación del dueño**. Si el dueño lo rechaza, el objeto sigue con quien lo tiene.
   - Cuando el dueño tiene el objeto, al aceptar el pedido ya lo está aprobando.
 - **RN-20a** Cuando hacen falta la aprobación del dueño y la de quien tiene el objeto, se piden **en paralelo** (a los dos les llega a la vez) y el pedido avanza cuando aceptaron los dos, en cualquier orden. Si cualquiera rechaza, el pedido se cae.
-- **[SUPUESTO] S-09** No se puede pedir un objeto que uno mismo tiene, ni uno propio (para recuperarlo existe reclamar).
+- **S-09** (confirmado) No se puede pedir un objeto que uno mismo tiene, ni uno propio (para recuperarlo existe reclamar).
 
 ### 2.6 Entrega y confirmación
 - **RN-21** Mientras está en traspaso, el objeto sigue registrado a nombre de quien lo tiene. Cuando se reunieron todas las aprobaciones necesarias, se hace la entrega física.
@@ -75,6 +76,7 @@ Una app para prestar cosas (libros, juegos, herramientas) dentro de **grupos de 
 ### 2.8 Cadena de custodia
 - **RN-27** Cada objeto tiene un historial de cambios de mano: quién lo tuvo, desde cuándo y hasta cuándo.
 - **RN-28** El historial es **inmutable**: los eventos nunca se editan ni se borran, y quién tiene el objeto ahora se deduce de ese historial.
+  - (confirmado) La cadena nace en el cambio 4: cada entrega confirmada agrega un evento. Por eso eliminar un objeto es un **borrado lógico**: desaparece de los listados y no se puede pedir, pero su historial queda intacto. El cambio 6 suma la vista del dueño y el contador de días.
 - **RN-29** El dueño ve la cadena completa de sus objetos y un **contador de días** con quien lo tiene ahora.
 - **RN-29a** Los miembros del grupo ven quién tiene el objeto ahora (RN-16), pero el historial completo lo ve **solo el dueño**.
 

@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { renderWithProviders } from '@/test/render';
 import { server } from '@/test/server';
-import { anItem } from './item-fixtures';
+import { anItem, MATI } from './item-fixtures';
 import { ItemList } from './item-list';
 
 const BOOK_ID = '0193f0c6-7b3a-7000-8000-0000000000b2';
@@ -31,6 +31,23 @@ describe('ItemList', () => {
     const drill = screen.getByRole('link', { name: /Taladro/ });
     expect(within(drill).getByText('En Taller')).toBeInTheDocument();
     expect(within(drill).getByText('Disponible')).toBeInTheDocument();
+  });
+
+  it('dice quién tiene los objetos prestados', async () => {
+    respondWith([anItem({ state: 'lent', holder: MATI })]);
+    renderWithProviders(<ItemList />);
+
+    const drill = await screen.findByRole('link', { name: /Taladro/ });
+    expect(within(drill).getByText('Prestado')).toBeInTheDocument();
+    expect(within(drill).getByText('Lo tiene mati')).toBeInTheDocument();
+  });
+
+  it('no dice quién lo tiene si está con su dueño', async () => {
+    respondWith([anItem()]);
+    renderWithProviders(<ItemList />);
+
+    await screen.findByRole('link', { name: /Taladro/ });
+    expect(screen.queryByText(/Lo tiene/)).not.toBeInTheDocument();
   });
 
   it('sin objetos invita a cargar el primero', async () => {

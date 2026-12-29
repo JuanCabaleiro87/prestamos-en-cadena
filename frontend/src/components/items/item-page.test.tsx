@@ -57,6 +57,14 @@ describe('ItemPage', () => {
     await vi.waitFor(() => expect(select).toHaveValue(WORKSHOP.id));
   });
 
+  it('dice quién tiene el objeto si no lo tiene el dueño', async () => {
+    scenario(LUCIA, anItem({ state: 'lent', holder: MATI }));
+    renderWithProviders(<ItemPage itemId={ITEM_ID} />);
+
+    expect(await screen.findByText('Lo tiene mati')).toBeInTheDocument();
+    expect(screen.getByText('Prestado')).toBeInTheDocument();
+  });
+
   it('el dueño cambia el objeto de grupo', async () => {
     scenario(LUCIA);
     let body: unknown;

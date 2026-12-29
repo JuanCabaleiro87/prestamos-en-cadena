@@ -69,8 +69,9 @@ Una app para prestar cosas (libros, juegos, herramientas) dentro de **grupos de 
 - **RN-24** **Reclamar:** el dueño puede reclamar su objeto cuando quiera, lo tenga quien lo tenga. Quien lo tiene recibe una notificación y el objeto queda marcado como reclamado. Un objeto reclamado no se puede pasar a nadie más y solo se puede devolver.
 - **RN-24a** El reclamo **cancela cualquier traspaso en curso** del objeto: el objeto se queda con quien lo tenía, queda marcado como reclamado y se avisa a todos los involucrados (por ejemplo, a quien lo había pedido).
 - **RN-24b** Antes de reclamar, la app le muestra al dueño un **aviso de confirmación**: se va a cancelar cualquier traspaso en curso y el objeto queda en estado reclamado hasta que él confirme que lo recibió. El reclamo se concreta solo si el dueño confirma.
-- **[SUPUESTO] S-16** No se puede reclamar un objeto que ya está en camino de vuelta al dueño (devolución en curso), porque no tendría efecto.
+- **S-16** (confirmado) No se puede reclamar un objeto que ya está en camino de vuelta al dueño (devolución en curso), porque no tendría efecto.
 - **RN-25** **Devolver:** quien tiene un objeto puede devolverlo **directamente al dueño** en cualquier momento, sin importar por cuántas manos haya pasado.
+  - (confirmado) Si el objeto tiene un pedido en curso, la devolución lo cancela (como el reclamo). La devolución la inicia siempre quien tiene el objeto: el dueño no puede registrarla por su cuenta.
 - **RN-26** La devolución sigue la regla de RN-22: el objeto queda en traspaso hasta que el **dueño confirma que lo recibió**. Recién entonces vuelve a **disponible** y se quita la marca de reclamado.
 
 ### 2.8 Cadena de custodia

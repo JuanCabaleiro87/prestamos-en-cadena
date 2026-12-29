@@ -2,7 +2,7 @@
 
 from dataclasses import replace
 from datetime import UTC, datetime
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 
@@ -11,12 +11,16 @@ from prestamos.domain.items import (
     ITEM_DESCRIPTION_MAX_LENGTH,
     ITEM_NAME_MAX_LENGTH,
     ITEM_NAME_MIN_LENGTH,
+    AlreadyHoldingItemError,
     InvalidImageUrlError,
     InvalidItemDescriptionError,
     InvalidItemNameError,
     Item,
+    ItemAlreadyRequestedError,
     ItemNotWithOwnerError,
     ItemState,
+    OwnItemRequestError,
+    ensure_requestable,
     ensure_with_owner,
     normalize_image_url,
     normalize_item_description,
@@ -109,9 +113,11 @@ def test_invalid_image_urls(url: str) -> None:
         normalize_image_url(url)
 
 
+OWNER_ID = uuid4()
 AVAILABLE_ITEM = Item(
     id=uuid4(),
-    owner_id=uuid4(),
+    owner_id=OWNER_ID,
+    holder_id=OWNER_ID,
     group_id=None,
     name="Taladro percutor",
     description=None,
@@ -135,3 +141,37 @@ def test_available_item_is_with_its_owner() -> None:
 def test_item_away_from_its_owner(state: ItemState) -> None:
     with pytest.raises(ItemNotWithOwnerError):
         ensure_with_owner(replace(AVAILABLE_ITEM, state=state))
+
+
+def lent_to(holder_id: UUID) -> Item:
+    return replace(AVAILABLE_ITEM, holder_id=holder_id, state=ItemState.LENT)
+
+
+def test_available_item_can_be_requested() -> None:
+    ensure_requestable(AVAILABLE_ITEM, uuid4())
+
+
+def test_lent_item_can_be_requested_by_a_third_person() -> None:
+    ensure_requestable(lent_to(uuid4()), uuid4())
+
+
+def test_own_item_cannot_be_requested() -> None:
+    with pytest.raises(OwnItemRequestError):
+        ensure_requestable(AVAILABLE_ITEM, OWNER_ID)
+
+
+def test_own_item_in_transfer_says_it_is_yours() -> None:
+    with pytest.raises(OwnItemRequestError):
+        ensure_requestable(replace(AVAILABLE_ITEM, state=ItemState.IN_TRANSFER), OWNER_ID)
+
+
+def test_item_you_already_hold_cannot_be_requested() -> None:
+    holder = uuid4()
+
+    with pytest.raises(AlreadyHoldingItemError):
+        ensure_requestable(lent_to(holder), holder)
+
+
+def test_item_in_transfer_cannot_be_requested() -> None:
+    with pytest.raises(ItemAlreadyRequestedError):
+        ensure_requestable(replace(AVAILABLE_ITEM, state=ItemState.IN_TRANSFER), uuid4())

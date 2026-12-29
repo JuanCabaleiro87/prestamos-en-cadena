@@ -19,6 +19,7 @@ from prestamos.domain.items import (
     ItemAlreadyRequestedError,
     ItemNotInTransferError,
     ItemNotWithOwnerError,
+    ItemReclaimedError,
     ItemState,
     OwnItemRequestError,
     ensure_requestable,
@@ -258,3 +259,15 @@ def test_ended_transfer_keeps_the_reclaim() -> None:
 
     assert ended.state is ItemState.LENT
     assert ended.reclaimed_at == RECLAIMED_AT
+
+
+def test_reclaimed_item_cannot_be_requested() -> None:
+    with pytest.raises(ItemReclaimedError):
+        ensure_requestable(reclaimed_lent_to(uuid4()), uuid4())
+
+
+def test_reclaimed_item_you_hold_says_you_hold_it() -> None:
+    holder = uuid4()
+
+    with pytest.raises(AlreadyHoldingItemError):
+        ensure_requestable(reclaimed_lent_to(holder), holder)

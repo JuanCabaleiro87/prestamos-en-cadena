@@ -16,7 +16,7 @@ from prestamos.ports.clock import Clock
 from prestamos.ports.custody import CustodyRepository
 from prestamos.ports.groups import GroupRepository
 from prestamos.ports.items import ItemRepository
-from prestamos.ports.transfers import TransferRepository
+from prestamos.ports.transfers import TransferRepository, TransferView
 
 
 @dataclass(frozen=True)
@@ -107,6 +107,33 @@ async def confirm_transfer(transfer: Transfer, user: User, *, ports: TransferPor
     )
     await ports.items.update(item.hand_over(completed.requester_id))
     return completed
+
+
+async def get_involved_transfer(
+    transfer_id: UUID, user: User, *, transfers: TransferRepository
+) -> Transfer:
+    """El pedido, si `user` participa de él: quien lo pidió, quien tiene el objeto o su dueño.
+
+    Para cualquier otro, incluido el administrador del grupo, el pedido no existe
+    (`TransferNotFoundError`), igual que uno inexistente (ver ADR 0005).
+    """
+    transfer = await transfers.get(transfer_id)
+    if transfer is None or user.id not in transfer.participants:
+        raise TransferNotFoundError
+    return transfer
+
+
+async def view_transfer(transfer: Transfer, *, transfers: TransferRepository) -> TransferView:
+    """El pedido con los nombres del objeto y de las tres personas, para mostrarlo."""
+    view = await transfers.get_view(transfer.id)
+    if view is None:
+        raise TransferNotFoundError
+    return view
+
+
+async def list_my_transfers(user: User, *, transfers: TransferRepository) -> list[TransferView]:
+    """Los pedidos en curso en los que participa `user`, del más nuevo al más viejo."""
+    return await transfers.list_active_for(user.id)
 
 
 async def _lock(transfer: Transfer, ports: TransferPorts) -> tuple[Item, Transfer]:

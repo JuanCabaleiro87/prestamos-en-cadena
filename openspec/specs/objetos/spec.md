@@ -50,7 +50,7 @@ Un usuario con sesión SHALL poder crear objetos propios. `consultar` MUST ser v
 
 ### Requirement: Mis objetos
 
-Un usuario con sesión SHALL poder listar sus objetos, ordenados por nombre, cada uno con su categoría, su estado, quién lo tiene y el grupo en el que está, si está en alguno. Los objetos de otros usuarios y los eliminados MUST NOT aparecer.
+Un usuario con sesión SHALL poder listar sus objetos, ordenados por nombre, cada uno con su categoría, su estado, si está reclamado, quién lo tiene y el grupo en el que está, si está en alguno. Los objetos de otros usuarios y los eliminados MUST NOT aparecer.
 
 #### Scenario: Listado propio
 
@@ -69,7 +69,7 @@ Un usuario con sesión SHALL poder listar sus objetos, ordenados por nombre, cad
 
 ### Requirement: Ver un objeto
 
-El dueño de un objeto y los miembros del grupo en el que está SHALL poder ver su detalle: nombre, descripción, categoría, imagen, `consultar`, estado, dueño, quién lo tiene y grupo. Un objeto eliminado MUST responder 404, igual que uno inexistente.
+El dueño de un objeto y los miembros del grupo en el que está SHALL poder ver su detalle: nombre, descripción, categoría, imagen, `consultar`, estado, si está reclamado, dueño, quién lo tiene, grupo y las acciones que el usuario puede hacer con él (pedirlo, devolverlo o reclamarlo). Un objeto eliminado MUST responder 404, igual que uno inexistente.
 
 #### Scenario: El dueño ve su objeto
 
@@ -85,6 +85,11 @@ El dueño de un objeto y los miembros del grupo en el que está SHALL poder ver 
 
 - **WHEN** alguien pide el detalle de un objeto eliminado
 - **THEN** la respuesta es 404
+
+#### Scenario: Acciones del objeto
+
+- **WHEN** quien tiene un objeto ajeno pide su detalle
+- **THEN** entre las acciones está devolverlo, y no pedirlo ni reclamarlo
 
 ### Requirement: Editar un objeto
 
@@ -145,7 +150,7 @@ El dueño SHALL poder eliminar su objeto solo cuando está disponible (RN-11). L
 
 #### Scenario: Eliminar un objeto que ya se prestó
 
-- **WHEN** el dueño elimina un objeto disponible que antes estuvo prestado
+- **WHEN** el dueño elimina un objeto disponible que le devolvieron
 - **THEN** la respuesta es 204, y los eventos de su cadena de custodia siguen guardados
 
 #### Scenario: Eliminar un objeto que no tiene el dueño
@@ -155,7 +160,7 @@ El dueño SHALL poder eliminar su objeto solo cuando está disponible (RN-11). L
 
 ### Requirement: Objetos del grupo
 
-Un miembro SHALL poder ver el listado de los objetos del grupo, de todos sus miembros (incluidos los suyos), ordenados por nombre, cada uno con su categoría, su imagen, su dueño, su estado, quién lo tiene ahora y `consultar` (RN-16). Los objetos eliminados MUST NOT aparecer.
+Un miembro SHALL poder ver el listado de los objetos del grupo, de todos sus miembros (incluidos los suyos), ordenados por nombre, cada uno con su categoría, su imagen, su dueño, su estado, si está reclamado, quién lo tiene ahora y `consultar` (RN-16). Los objetos eliminados MUST NOT aparecer.
 
 #### Scenario: Listado del grupo
 

@@ -21,6 +21,7 @@ def new_item(owner: User, name: str, group: Group | None = None) -> Item:
     return Item(
         id=uuid7(),
         owner_id=owner.id,
+        holder_id=owner.id,
         group_id=group.id if group else None,
         name=name,
         description="Con mecha de 8 mm",
@@ -61,7 +62,7 @@ async def test_add_get_update_and_delete(session: AsyncSession) -> None:
     await items.update(edited)
     assert await items.get(drill.id) == edited
 
-    await items.delete(drill.id)
+    await items.delete(drill.id, NOW)
     assert await items.get(drill.id) is None
     assert await items.get(uuid4()) is None
 

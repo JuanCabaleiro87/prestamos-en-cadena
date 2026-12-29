@@ -60,6 +60,29 @@ class SqlAlchemyGroupRepository:
             group_id=record.group_id, user_id=record.user_id, joined_at=record.joined_at
         )
 
+    async def get_membership_for_update(self, group_id: UUID, user_id: UUID) -> Membership | None:
+        return await self._locked_membership(group_id, user_id, read=False)
+
+    async def get_membership_for_share(self, group_id: UUID, user_id: UUID) -> Membership | None:
+        return await self._locked_membership(group_id, user_id, read=True)
+
+    async def _locked_membership(
+        self, group_id: UUID, user_id: UUID, *, read: bool
+    ) -> Membership | None:
+        # `read=True` es FOR SHARE: varios pedidos pueden tenerla a la vez, pero nadie la
+        # borra hasta que terminen. `read=False` es FOR UPDATE, exclusivo.
+        record = await self._session.scalar(
+            select(MembershipRecord)
+            .where(MembershipRecord.group_id == group_id, MembershipRecord.user_id == user_id)
+            .with_for_update(read=read)
+            .execution_options(populate_existing=True)
+        )
+        if record is None:
+            return None
+        return Membership(
+            group_id=record.group_id, user_id=record.user_id, joined_at=record.joined_at
+        )
+
     async def list_members(self, group_id: UUID) -> list[MemberView]:
         rows = await self._session.execute(
             select(MembershipRecord.user_id, UserRecord.username, MembershipRecord.joined_at)

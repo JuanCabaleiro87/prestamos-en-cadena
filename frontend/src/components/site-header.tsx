@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { SESSION_QUERY_KEY, useSession } from '@/lib/auth/use-session';
 import { useMyInvitations } from '@/lib/invitations/queries';
+import { useMyTransfers } from '@/lib/transfers/queries';
 
 async function logOut() {
   const { response } = await api.POST('/api/auth/logout');
@@ -21,6 +22,14 @@ function pendingLabel(count: number) {
   return `Invitaciones (${count} ${count === 1 ? 'pendiente' : 'pendientes'})`;
 }
 
+/** Las acciones que esperan algo de mí: responder un pedido o confirmar que lo recibí. */
+const AWAITING_ME = new Set(['approve', 'reject', 'confirm']);
+
+function awaitingLabel(count: number) {
+  if (count === 0) return undefined;
+  return `Pedidos (${count} ${count === 1 ? 'espera' : 'esperan'} tu respuesta)`;
+}
+
 /** Encabezado del sitio: el nombre de la app y, con la sesión iniciada, el usuario y "Salir". */
 export function SiteHeader() {
   const router = useRouter();
@@ -28,6 +37,9 @@ export function SiteHeader() {
   const { data: user } = useSession();
   const { data: invitations } = useMyInvitations({ enabled: !!user });
   const pendingCount = invitations?.length ?? 0;
+  const { data: transfers } = useMyTransfers({ enabled: !!user });
+  const awaitingCount =
+    transfers?.filter((transfer) => transfer.actions.some((a) => AWAITING_ME.has(a))).length ?? 0;
 
   const signOut = useMutation({
     mutationFn: logOut,
@@ -47,6 +59,14 @@ export function SiteHeader() {
         {user && (
           <div className="flex items-center gap-3 text-sm">
             <Link href="/objetos">Mis objetos</Link>
+            <Link
+              href="/pedidos"
+              className="flex items-center gap-1.5"
+              aria-label={awaitingLabel(awaitingCount)}
+            >
+              Pedidos
+              {awaitingCount > 0 && <Badge>{awaitingCount}</Badge>}
+            </Link>
             <Link
               href="/invitaciones"
               className="flex items-center gap-1.5"

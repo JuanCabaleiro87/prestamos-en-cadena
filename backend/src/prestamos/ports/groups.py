@@ -39,6 +39,16 @@ class GroupRepository(Protocol):
 
     async def get_membership(self, group_id: UUID, user_id: UUID) -> Membership | None: ...
 
+    async def get_membership_for_update(self, group_id: UUID, user_id: UUID) -> Membership | None:
+        """La membresía bloqueada, para salir del grupo o ser quitado (ver ADR 0006)."""
+        ...
+
+    async def get_membership_for_share(self, group_id: UUID, user_id: UUID) -> Membership | None:
+        """La membresía con un bloqueo compartido, para pedir un objeto: nadie la puede
+        borrar hasta el final de la transacción, pero otros pedidos la pueden leer igual.
+        """
+        ...
+
     async def list_members(self, group_id: UUID) -> list[MemberView]:
         """Los miembros del grupo, por orden de llegada."""
         ...
@@ -51,7 +61,8 @@ class GroupRepository(Protocol):
 class ItemsInPlay(Protocol):
     """Si un miembro tiene objetos en juego dentro de un grupo (RN-08).
 
-    En juego: objetos de otros en su poder, u objetos propios prestados a otro.
+    En juego: objetos de otros en su poder, objetos propios que no están en sus manos
+    (prestados o en traspaso), o un pedido suyo en curso.
     """
 
     async def has_items_in_play(self, group_id: UUID, user_id: UUID) -> bool: ...

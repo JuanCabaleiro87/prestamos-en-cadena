@@ -1962,6 +1962,621 @@
           }
         }
       }
+    },
+    "/api/items/{item_id}/transfers": {
+      "post": {
+        "tags": [
+          "pedidos"
+        ],
+        "summary": "Pedir un objeto",
+        "description": "El pedido le llega a quien tiene el objeto, y el objeto pasa a en traspaso (RN-19a).",
+        "operationId": "request_api_items__item_id__transfers_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes desde la misma IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión, o la sesión venció.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "El objeto no existe, o no sos miembro de su grupo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "El objeto es tuyo, ya lo tenés o ya tiene un pedido en curso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/transfers": {
+      "get": {
+        "tags": [
+          "pedidos"
+        ],
+        "summary": "Mis traspasos en curso",
+        "description": "Los pedidos pendientes y aprobados en los que participás, del más nuevo al más viejo.",
+        "operationId": "list_mine_api_transfers_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TransferResponse"
+                  },
+                  "type": "array",
+                  "title": "Response List Mine Api Transfers Get"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes desde la misma IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión, o la sesión venció.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
+    "/api/transfers/{transfer_id}": {
+      "get": {
+        "tags": [
+          "pedidos"
+        ],
+        "summary": "Ver un pedido",
+        "description": "Lo ven quien lo pidió, quien tiene el objeto y su dueño.",
+        "operationId": "get_api_transfers__transfer_id__get",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transfer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Transfer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes desde la misma IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión, o la sesión venció.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "El pedido no existe, o no participás de él.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/transfers/{transfer_id}/approve": {
+      "post": {
+        "tags": [
+          "pedidos"
+        ],
+        "summary": "Aprobar un pedido",
+        "description": "Quien tiene el objeto, y el dueño cuando hace falta (RN-20). Con todas las\naprobaciones, el pedido queda esperando la entrega.",
+        "operationId": "approve_api_transfers__transfer_id__approve_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transfer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Transfer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes desde la misma IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión, o la sesión venció.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "El pedido no existe, o no participás de él.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Participás del pedido, pero esa acción no te corresponde.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "El pedido no está en el momento de esa acción.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/transfers/{transfer_id}/reject": {
+      "post": {
+        "tags": [
+          "pedidos"
+        ],
+        "summary": "Rechazar un pedido",
+        "description": "Quien todavía no aprobó. El objeto queda como estaba, con quien lo tenía.",
+        "operationId": "reject_api_transfers__transfer_id__reject_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transfer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Transfer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes desde la misma IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión, o la sesión venció.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "El pedido no existe, o no participás de él.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Participás del pedido, pero esa acción no te corresponde.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "El pedido no está en el momento de esa acción.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/transfers/{transfer_id}/confirm": {
+      "post": {
+        "tags": [
+          "pedidos"
+        ],
+        "summary": "Confirmar que recibí el objeto",
+        "description": "Quien lo pidió, con el pedido aprobado. Recién ahí cambia de mano (RN-22).",
+        "operationId": "confirm_api_transfers__transfer_id__confirm_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transfer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Transfer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes desde la misma IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión, o la sesión venció.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "El pedido no existe, o no participás de él.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Participás del pedido, pero esa acción no te corresponde.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "El pedido no está en el momento de esa acción.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/transfers/{transfer_id}/cancel": {
+      "post": {
+        "tags": [
+          "pedidos"
+        ],
+        "summary": "Cancelar un traspaso",
+        "description": "Cualquiera de los tres, mientras siga en curso. El objeto vuelve a como estaba.",
+        "operationId": "cancel_api_transfers__transfer_id__cancel_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "transfer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Transfer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes desde la misma IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión, o la sesión venció.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "El pedido no existe, o no participás de él.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Participás del pedido, pero esa acción no te corresponde.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "El pedido no está en el momento de esa acción.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2512,6 +3127,9 @@
           "owner": {
             "$ref": "#/components/schemas/OwnerResponse"
           },
+          "holder": {
+            "$ref": "#/components/schemas/OwnerResponse"
+          },
           "group": {
             "anyOf": [
               {
@@ -2538,11 +3156,12 @@
           "requires_approval",
           "state",
           "owner",
+          "holder",
           "group",
           "created_at"
         ],
         "title": "ItemResponse",
-        "description": "Un objeto con su dueño, su categoría y su grupo (`null` si no está en ninguno)."
+        "description": "Un objeto con su dueño, quien lo tiene ahora (RN-16), su categoría y su grupo\n(`null` si no está en ninguno)."
       },
       "ItemState": {
         "type": "string",
@@ -2552,7 +3171,7 @@
           "in_transfer"
         ],
         "title": "ItemState",
-        "description": "Dónde está el objeto (RN-14).\n\nEn este cambio todo objeto está disponible. Las transiciones entre estados (la\nmáquina de estados de los préstamos) llegan con los pedidos."
+        "description": "Dónde está el objeto (RN-14). Las transiciones son métodos de `Item`:\n\n    AVAILABLE ──start_transfer()──▶ IN_TRANSFER ──hand_over(to)──▶ LENT\n    LENT      ──start_transfer()──▶ IN_TRANSFER\n    IN_TRANSFER ──end_transfer()──▶ AVAILABLE (lo tiene el dueño) o LENT (no)\n\nQue un objeto prestado vuelva a su dueño llega con la devolución."
       },
       "LoginRequest": {
         "properties": {
@@ -2625,7 +3244,8 @@
           "id",
           "username"
         ],
-        "title": "OwnerResponse"
+        "title": "OwnerResponse",
+        "description": "Una persona del objeto: su dueño o quien lo tiene ahora."
       },
       "PendingInvitationResponse": {
         "properties": {
@@ -2674,6 +3294,25 @@
         ],
         "title": "PendingInvitationResponse",
         "description": "Una invitación pendiente, con los nombres para mostrarla."
+      },
+      "PersonResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "username": {
+            "type": "string",
+            "title": "Username"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "username"
+        ],
+        "title": "PersonResponse"
       },
       "RegisterRequest": {
         "properties": {
@@ -2726,6 +3365,111 @@
         ],
         "title": "SetItemGroupRequest",
         "description": "`group_id` es obligatorio: un grupo del que el dueño es miembro, o `null` para\nquitar el objeto de su grupo."
+      },
+      "TransferAction": {
+        "type": "string",
+        "enum": [
+          "approve",
+          "reject",
+          "confirm",
+          "cancel"
+        ],
+        "title": "TransferAction",
+        "description": "Lo que un participante puede hacer con un pedido, en el orden en que se muestra."
+      },
+      "TransferItemResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "TransferItemResponse"
+      },
+      "TransferResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "item": {
+            "$ref": "#/components/schemas/TransferItemResponse"
+          },
+          "requester": {
+            "$ref": "#/components/schemas/PersonResponse"
+          },
+          "holder": {
+            "$ref": "#/components/schemas/PersonResponse"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/PersonResponse"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TransferStatus"
+          },
+          "needs_owner_approval": {
+            "type": "boolean",
+            "title": "Needs Owner Approval"
+          },
+          "holder_approved": {
+            "type": "boolean",
+            "title": "Holder Approved"
+          },
+          "owner_approved": {
+            "type": "boolean",
+            "title": "Owner Approved"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/TransferAction"
+            },
+            "type": "array",
+            "title": "Actions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "item",
+          "requester",
+          "holder",
+          "owner",
+          "status",
+          "needs_owner_approval",
+          "holder_approved",
+          "owner_approved",
+          "created_at",
+          "actions"
+        ],
+        "title": "TransferResponse",
+        "description": "Un pedido con su objeto, sus tres participantes y lo que puede hacer quien pregunta.\n\n`actions` sale del dominio: la interfaz dibuja un botón por cada una, sin repetir las\nreglas de quién puede hacer qué y cuándo."
+      },
+      "TransferStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "approved",
+          "completed",
+          "rejected",
+          "cancelled"
+        ],
+        "title": "TransferStatus"
       },
       "UserResponse": {
         "properties": {

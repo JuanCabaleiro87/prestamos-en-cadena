@@ -29,10 +29,13 @@ from prestamos.domain.items import (
     ITEM_NAME_MAX_LENGTH,
     ItemState,
 )
+from prestamos.domain.transfers import TransferStatus
 from prestamos.domain.users import USERNAME_MAX_LENGTH
 
 _STATUS_VALUES = ", ".join(f"'{status}'" for status in InvitationStatus)
 _ITEM_STATE_VALUES = ", ".join(f"'{state}'" for state in ItemState)
+_TRANSFER_STATUS_VALUES = ", ".join(f"'{status}'" for status in TransferStatus)
+_ACTIVE_TRANSFER_VALUES = ", ".join(f"'{status}'" for status in TransferStatus if status.is_active)
 CATEGORY_SLUG_MAX_LENGTH = 40
 CATEGORY_NAME_MAX_LENGTH = 40
 
@@ -121,3 +124,48 @@ class ItemRecord(Base):
     requires_approval: Mapped[bool] = mapped_column(Boolean)
     state: Mapped[str] = mapped_column(String(20))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # Borrado lógico: con fecha, el objeto no existe para la app, pero su cadena de
+    # custodia queda (RN-28).
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class TransferRecord(Base):
+    __tablename__ = "transfers"
+    __table_args__ = (
+        CheckConstraint(f"status IN ({_TRANSFER_STATUS_VALUES})", name="status"),
+        # Índice único parcial: como mucho un pedido en curso por objeto (RN-19a). Es el
+        # respaldo del lock sobre el objeto (ver ADR 0006): la base lo garantiza igual.
+        Index(
+            "uq_transfers_active",
+            "item_id",
+            unique=True,
+            postgresql_where=text(f"status IN ({_ACTIVE_TRANSFER_VALUES})"),
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    item_id: Mapped[UUID] = mapped_column(ForeignKey("items.id"))
+    requester_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    holder_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    owner_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    needs_owner_approval: Mapped[bool] = mapped_column(Boolean)
+    status: Mapped[str] = mapped_column(String(20))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    holder_approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    owner_approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    closed_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
+
+
+class CustodyEventRecord(Base):
+    """Un cambio de mano. La migración agrega un trigger que impide editarlo o borrarlo."""
+
+    __tablename__ = "custody_events"
+    __table_args__ = (Index("ix_custody_events_item_occurred", "item_id", "occurred_at"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    item_id: Mapped[UUID] = mapped_column(ForeignKey("items.id"))
+    transfer_id: Mapped[UUID] = mapped_column(ForeignKey("transfers.id"))
+    from_user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    to_user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

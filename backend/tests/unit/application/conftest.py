@@ -5,10 +5,16 @@ comparten la base. `fakes` los arma a todos, y cada fixture individual devuelve 
 así un test que pide `users` y `fakes` recibe el mismo repositorio en los dos.
 """
 
+from dataclasses import dataclass
+
 import pytest
 
+from prestamos.application.groups import create_group
 from prestamos.application.items import ItemPorts
 from prestamos.application.memberships import MembershipPorts
+from prestamos.application.transfers import TransferPorts
+from prestamos.domain.groups import Group, Membership
+from prestamos.domain.users import User
 from tests.fakes import (
     NOW,
     FakeItemsInPlay,
@@ -17,11 +23,14 @@ from tests.fakes import (
     FakeSessionTokens,
     FixedClock,
     InMemoryCategoryRepository,
+    InMemoryCustodyRepository,
     InMemoryDatabase,
     InMemoryGroupRepository,
     InMemoryInvitationRepository,
     InMemoryItemRepository,
+    InMemoryTransferRepository,
     InMemoryUserRepository,
+    add_user,
 )
 
 
@@ -41,6 +50,8 @@ def fakes(db: InMemoryDatabase) -> Fakes:
         clock=FixedClock(NOW),
         categories=categories,
         items=InMemoryItemRepository(db, categories),
+        transfers=InMemoryTransferRepository(db),
+        custody=InMemoryCustodyRepository(db),
     )
 
 
@@ -96,3 +107,35 @@ def item_ports(fakes: Fakes) -> ItemPorts:
     return ItemPorts(
         items=fakes.items, categories=fakes.categories, groups=fakes.groups, clock=fakes.clock
     )
+
+
+@pytest.fixture
+def transfer_ports(fakes: Fakes) -> TransferPorts:
+    return TransferPorts(
+        items=fakes.items,
+        transfers=fakes.transfers,
+        custody=fakes.custody,
+        groups=fakes.groups,
+        clock=fakes.clock,
+    )
+
+
+@dataclass(frozen=True)
+class Circle:
+    """Un grupo de tres: lucia lo administra, y mati y ana son miembros comunes."""
+
+    group: Group
+    lucia: User
+    mati: User
+    ana: User
+
+
+@pytest.fixture
+async def circle(fakes: Fakes) -> Circle:
+    lucia, mati, ana = [await add_user(fakes.users, name) for name in ("lucia", "mati", "ana")]
+    group = await create_group("Juegos", None, lucia, groups=fakes.groups, clock=fakes.clock)
+    for member in (mati, ana):
+        await fakes.groups.add_member(
+            Membership(group_id=group.id, user_id=member.id, joined_at=NOW)
+        )
+    return Circle(group=group, lucia=lucia, mati=mati, ana=ana)

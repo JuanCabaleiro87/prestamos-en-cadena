@@ -111,6 +111,8 @@ class CategoryResponse(BaseModel):
 
 
 class OwnerResponse(BaseModel):
+    """Una persona del objeto: su dueño o quien lo tiene ahora."""
+
     id: UUID
     username: str
 
@@ -121,7 +123,8 @@ class ItemGroupResponse(BaseModel):
 
 
 class ItemResponse(BaseModel):
-    """Un objeto con su dueño, su categoría y su grupo (`null` si no está en ninguno)."""
+    """Un objeto con su dueño, quien lo tiene ahora (RN-16), su categoría y su grupo
+    (`null` si no está en ninguno)."""
 
     id: UUID
     name: str
@@ -131,6 +134,7 @@ class ItemResponse(BaseModel):
     requires_approval: bool
     state: ItemState
     owner: OwnerResponse
+    holder: OwnerResponse
     group: ItemGroupResponse | None
     created_at: datetime
 
@@ -151,6 +155,7 @@ class ItemResponse(BaseModel):
             requires_approval=item.requires_approval,
             state=item.state,
             owner=OwnerResponse(id=item.owner_id, username=view.owner_username),
+            holder=OwnerResponse(id=item.holder_id, username=view.holder_username),
             group=group,
             created_at=item.created_at,
         )
@@ -243,6 +248,6 @@ async def set_group(body: SetItemGroupRequest, item: OwnedItem, ports: ItemsPort
     summary="Eliminar un objeto",
     responses=error_responses({**NOT_THE_OWNER, **NOT_WITH_OWNER}),
 )
-async def delete(item: OwnedItem, items: Items) -> None:
+async def delete(item: OwnedItem, ports: ItemsPorts) -> None:
     """Solo si lo tiene su dueño (RN-11)."""
-    await delete_item(item, items=items)
+    await delete_item(item, ports=ports)

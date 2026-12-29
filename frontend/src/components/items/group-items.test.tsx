@@ -40,6 +40,15 @@ describe('GroupItems', () => {
     expect(within(drill).queryByRole('img')).not.toBeInTheDocument();
   });
 
+  it('dice quién tiene ahora un objeto prestado', async () => {
+    respondWith([anItem({ state: 'lent', holder: MATI })]);
+    renderWithProviders(<GroupItems groupId={WORKSHOP.id} />);
+
+    const drill = await screen.findByRole('link', { name: /Taladro/ });
+    expect(within(drill).getByText('De lucia')).toBeInTheDocument();
+    expect(within(drill).getByText('Lo tiene mati')).toBeInTheDocument();
+  });
+
   it('si la imagen no carga, muestra la inicial del objeto', async () => {
     respondWith([anItem({ image_url: 'https://example.com/rota.jpg' })]);
     renderWithProviders(<GroupItems groupId={WORKSHOP.id} />);

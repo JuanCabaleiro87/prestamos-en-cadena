@@ -25,7 +25,7 @@ from prestamos.adapters.persistence.models import Base
 from prestamos.config import Settings
 from prestamos.main import create_app
 from tests.integration.auth_helpers import FAST_HASHER, register
-from tests.integration.people import Person, SignUp
+from tests.integration.people import Circle, Person, SignUp, create_group, join
 
 MIGRATIONS_DIR = Path(__file__).parents[2] / "migrations"
 
@@ -99,3 +99,12 @@ async def sign_up(app: FastAPI, client: AsyncClient) -> AsyncIterator[SignUp]:
             return Person(id=UUID(response.json()["id"]), username=username, client=person_client)
 
         yield sign_up
+
+
+@pytest.fixture
+async def circle(sign_up: SignUp, engine: AsyncEngine) -> Circle:
+    lucia, mati, ana = [await sign_up(name) for name in ("lucia", "mati", "ana")]
+    group_id = await create_group(lucia, "Juegos")
+    for member in (mati, ana):
+        await join(engine, group_id, member)
+    return Circle(group_id, lucia, mati, ana)

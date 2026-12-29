@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { UNEXPECTED_ERROR_MESSAGE } from '@/api/errors';
 import { Badge } from '@/components/ui/badge';
-import { STATE_LABELS } from '@/lib/items/item';
+import { holderText, STATE_LABELS } from '@/lib/items/item';
 import { useGroupItems } from '@/lib/items/queries';
 import { ItemImage } from './item-image';
 
@@ -41,6 +41,7 @@ export function GroupItems({ groupId }: { groupId: string }) {
                   </span>
                   <span className="text-muted-foreground text-sm">{item.category.name}</span>
                   <span className="text-muted-foreground text-xs">De {item.owner.username}</span>
+                  {holderText(item) && <span className="text-xs">{holderText(item)}</span>}
                 </span>
               </Link>
             </li>

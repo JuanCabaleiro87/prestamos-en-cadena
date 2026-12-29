@@ -3,7 +3,7 @@
 Cada objeto tiene un único dueño, que es el único que lo crea, lo edita y lo elimina.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from enum import StrEnum
 from urllib.parse import urlsplit
@@ -19,10 +19,13 @@ _IMAGE_URL_SCHEMES = frozenset({"http", "https"})
 
 
 class ItemState(StrEnum):
-    """Dónde está el objeto (RN-14).
+    """Dónde está el objeto (RN-14). Las transiciones son métodos de `Item`:
 
-    En este cambio todo objeto está disponible. Las transiciones entre estados (la
-    máquina de estados de los préstamos) llegan con los pedidos.
+        AVAILABLE ──start_transfer()──▶ IN_TRANSFER ──hand_over(to)──▶ LENT
+        LENT      ──start_transfer()──▶ IN_TRANSFER
+        IN_TRANSFER ──end_transfer()──▶ AVAILABLE (lo tiene el dueño) o LENT (no)
+
+    Que un objeto prestado vuelva a su dueño llega con la devolución.
     """
 
     AVAILABLE = "available"  # lo tiene el dueño
@@ -42,11 +45,14 @@ class Category:
 class Item:
     """Un objeto. Sin `group_id` no está en ningún grupo y solo lo ve su dueño (S-04).
 
-    `requires_approval` es el campo `consultar` del brief (RN-12, RN-13).
+    `holder_id` es quien lo tiene ahora: no se guarda, se deduce de la cadena de custodia
+    (RN-28). Sin eventos, lo tiene su dueño. `requires_approval` es el campo `consultar`
+    del brief (RN-12, RN-13).
     """
 
     id: UUID
     owner_id: UUID
+    holder_id: UUID
     group_id: UUID | None
     name: str
     description: str | None
@@ -55,6 +61,30 @@ class Item:
     requires_approval: bool
     state: ItemState
     created_at: datetime
+
+    def start_transfer(self) -> Item:
+        """Al pedirse, el objeto pasa a en traspaso, todavía con quien lo tiene (RN-19a)."""
+        if self.state is ItemState.IN_TRANSFER:
+            raise ItemAlreadyRequestedError
+        return replace(self, state=ItemState.IN_TRANSFER)
+
+    def end_transfer(self) -> Item:
+        """Un traspaso rechazado o cancelado deja el objeto como estaba (RN-20, RN-23a).
+
+        No hace falta recordar el estado anterior: quién lo tiene no cambió (RN-21).
+        """
+        self._ensure_in_transfer()
+        state = ItemState.AVAILABLE if self.holder_id == self.owner_id else ItemState.LENT
+        return replace(self, state=state)
+
+    def hand_over(self, to: UUID) -> Item:
+        """La entrega confirmada cambia quién lo tiene, y el objeto queda prestado (RN-22)."""
+        self._ensure_in_transfer()
+        return replace(self, holder_id=to, state=ItemState.LENT)
+
+    def _ensure_in_transfer(self) -> None:
+        if self.state is not ItemState.IN_TRANSFER:
+            raise ItemNotInTransferError
 
 
 class ItemNotFoundError(DomainError):
@@ -73,6 +103,35 @@ class UnknownCategoryError(DomainError):
 
 class ItemNotWithOwnerError(DomainError):
     message = "Primero el objeto tiene que volver a tus manos."
+
+
+class OwnItemRequestError(DomainError):
+    message = "Ese objeto ya es tuyo: no hace falta pedírselo a nadie."
+
+
+class AlreadyHoldingItemError(DomainError):
+    message = "Ese objeto ya lo tenés vos."
+
+
+class ItemAlreadyRequestedError(DomainError):
+    message = "Llegaste tarde: alguien ya pidió ese objeto. Probá cuando termine el traspaso."
+
+
+class ItemNotInTransferError(DomainError):
+    message = "Ese objeto no tiene un traspaso en curso."
+
+
+def ensure_requestable(item: Item, requester_id: UUID) -> None:
+    """Un objeto no se pide si es propio, si ya se tiene (S-09) o si está en traspaso (RN-18).
+
+    El orden importa: a quien pide su propio objeto le sirve más saber que es suyo.
+    """
+    if item.owner_id == requester_id:
+        raise OwnItemRequestError
+    if item.holder_id == requester_id:
+        raise AlreadyHoldingItemError
+    if item.state is ItemState.IN_TRANSFER:
+        raise ItemAlreadyRequestedError
 
 
 def ensure_with_owner(item: Item) -> None:

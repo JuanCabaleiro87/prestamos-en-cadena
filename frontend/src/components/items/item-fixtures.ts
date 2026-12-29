@@ -15,6 +15,7 @@ export const CATEGORIES = [
   { slug: 'otra', name: 'Otra' },
 ];
 
+/** Un objeto de lucia en el Taller. Si no se indica quién lo tiene, lo tiene su dueño. */
 export function anItem(overrides: Partial<ItemResponse> = {}): ItemResponse {
   return {
     id: ITEM_ID,
@@ -25,6 +26,7 @@ export function anItem(overrides: Partial<ItemResponse> = {}): ItemResponse {
     requires_approval: true,
     state: 'available',
     owner: LUCIA,
+    holder: overrides.owner ?? LUCIA,
     group: WORKSHOP,
     created_at: '2026-12-28T10:00:00Z',
     ...overrides,

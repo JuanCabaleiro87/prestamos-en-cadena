@@ -9,16 +9,20 @@ from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid7
 
+from prestamos.domain.custody import CustodyEvent
 from prestamos.domain.groups import Group, Membership
 from prestamos.domain.invitations import AlreadyInvitedError, Invitation, InvitationStatus
 from prestamos.domain.items import Category, Item, ItemState
 from prestamos.domain.sessions import SESSION_DURATION
+from prestamos.domain.transfers import Transfer
 from prestamos.domain.users import User, UsernameTakenError
 from prestamos.ports.clock import Clock
+from prestamos.ports.custody import CustodyRepository
 from prestamos.ports.groups import GroupRepository, GroupSummary, ItemsInPlay, MemberView
 from prestamos.ports.invitations import InvitationRepository, PendingInvitation
 from prestamos.ports.items import CategoryRepository, ItemRepository, ItemView
 from prestamos.ports.security import PasswordHasher, SessionTokens
+from prestamos.ports.transfers import TransferRepository, TransferView
 from prestamos.ports.users import UserRepository
 
 # Hora fija de los tests que no la avanzan.
@@ -47,6 +51,17 @@ class InMemoryDatabase:
     )
     invitations: dict[UUID, Invitation] = field(default_factory=dict[UUID, Invitation])
     items: dict[UUID, Item] = field(default_factory=dict[UUID, Item])
+    # Los objetos eliminados siguen en `items` (borrado lógico), pero ningún método los ve.
+    deleted_items: set[UUID] = field(default_factory=set[UUID])
+    transfers: dict[UUID, Transfer] = field(default_factory=dict[UUID, Transfer])
+    custody: list[CustodyEvent] = field(default_factory=list[CustodyEvent])
+    # Qué se bloqueó, en orden, para verificar que los casos de uso piden los locks.
+    locks: list[tuple[str, UUID]] = field(default_factory=list[tuple[str, UUID]])
+
+    def holder_of(self, item: Item) -> UUID:
+        """Como en la base: quien recibió el objeto en el último evento, o su dueño."""
+        events = [event for event in self.custody if event.item_id == item.id]
+        return events[-1].to_user_id if events else item.owner_id
 
     def is_member(self, group_id: UUID, user_id: UUID) -> bool:
         return (group_id, user_id) in self.memberships
@@ -120,6 +135,14 @@ class InMemoryGroupRepository:
         return sorted(summaries, key=lambda summary: summary.group.name)
 
     async def get_membership(self, group_id: UUID, user_id: UUID) -> Membership | None:
+        return self.db.memberships.get((group_id, user_id))
+
+    async def get_membership_for_update(self, group_id: UUID, user_id: UUID) -> Membership | None:
+        self.db.locks.append(("membership_for_update", user_id))
+        return self.db.memberships.get((group_id, user_id))
+
+    async def get_membership_for_share(self, group_id: UUID, user_id: UUID) -> Membership | None:
+        self.db.locks.append(("membership_for_share", user_id))
         return self.db.memberships.get((group_id, user_id))
 
     async def list_members(self, group_id: UUID) -> list[MemberView]:
@@ -201,14 +224,21 @@ class InMemoryItemRepository:
     async def update(self, item: Item) -> None:
         self.db.items[item.id] = item
 
-    async def delete(self, item_id: UUID) -> None:
-        self.db.items.pop(item_id, None)
+    async def delete(self, item_id: UUID, now: datetime) -> None:
+        self.db.deleted_items.add(item_id)
 
     async def get(self, item_id: UUID) -> Item | None:
-        return self.db.items.get(item_id)
+        return self._live(item_id)
+
+    async def get_for_update(self, item_id: UUID) -> Item | None:
+        self.db.locks.append(("item", item_id))
+        return self._live(item_id)
+
+    async def lock_owned_in_group(self, group_id: UUID, owner_id: UUID) -> None:
+        self.db.locks.append(("owned_items", owner_id))
 
     async def get_view(self, item_id: UUID) -> ItemView | None:
-        item = self.db.items.get(item_id)
+        item = self._live(item_id)
         return self._view(item) if item else None
 
     async def list_for_owner(self, owner_id: UUID) -> list[ItemView]:
@@ -222,10 +252,16 @@ class InMemoryItemRepository:
             if item.group_id == group_id and item.owner_id == owner_id:
                 self.db.items[item.id] = replace(item, group_id=None)
 
+    def _live(self, item_id: UUID) -> Item | None:
+        """El objeto si no está eliminado, con quién lo tiene según la cadena."""
+        item = self.db.items.get(item_id)
+        if item is None or item_id in self.db.deleted_items:
+            return None
+        return replace(item, holder_id=self.db.holder_of(item))
+
     def _sorted_views(self, matches: Callable[[Item], bool]) -> list[ItemView]:
-        items = sorted(
-            (item for item in self.db.items.values() if matches(item)), key=lambda i: i.name
-        )
+        live = (self._live(item_id) for item_id in self.db.items)
+        items = sorted((item for item in live if item and matches(item)), key=lambda i: i.name)
         return [self._view(item) for item in items]
 
     def _view(self, item: Item) -> ItemView:
@@ -234,9 +270,60 @@ class InMemoryItemRepository:
         return ItemView(
             item=item,
             owner_username=self.db.users[item.owner_id].username,
+            holder_username=self.db.users[item.holder_id].username,
             category_name=category.name,
             group_name=group.name if group else None,
         )
+
+
+class InMemoryTransferRepository:
+    def __init__(self, db: InMemoryDatabase) -> None:
+        self.db = db
+
+    async def add(self, transfer: Transfer) -> None:
+        self.db.transfers[transfer.id] = transfer
+
+    async def update(self, transfer: Transfer) -> None:
+        self.db.transfers[transfer.id] = transfer
+
+    async def get(self, transfer_id: UUID) -> Transfer | None:
+        return self.db.transfers.get(transfer_id)
+
+    async def get_for_update(self, transfer_id: UUID) -> Transfer | None:
+        self.db.locks.append(("transfer", transfer_id))
+        return self.db.transfers.get(transfer_id)
+
+    async def get_view(self, transfer_id: UUID) -> TransferView | None:
+        transfer = self.db.transfers.get(transfer_id)
+        return self._view(transfer) if transfer else None
+
+    async def list_active_for(self, user_id: UUID) -> list[TransferView]:
+        active = [
+            transfer
+            for transfer in self.db.transfers.values()
+            if transfer.status.is_active and user_id in transfer.participants
+        ]
+        # Del más nuevo al más viejo: los ids son UUID v7, ordenados por creación.
+        active.sort(key=lambda transfer: (transfer.created_at, transfer.id), reverse=True)
+        return [self._view(transfer) for transfer in active]
+
+    def _view(self, transfer: Transfer) -> TransferView:
+        users = self.db.users
+        return TransferView(
+            transfer=transfer,
+            item_name=self.db.items[transfer.item_id].name,
+            requester_username=users[transfer.requester_id].username,
+            holder_username=users[transfer.holder_id].username,
+            owner_username=users[transfer.owner_id].username,
+        )
+
+
+class InMemoryCustodyRepository:
+    def __init__(self, db: InMemoryDatabase) -> None:
+        self.db = db
+
+    async def add(self, event: CustodyEvent) -> None:
+        self.db.custody.append(event)
 
 
 class FakeItemsInPlay:
@@ -308,6 +395,8 @@ def fakes_match_their_ports(
     ItemsInPlay,
     CategoryRepository,
     ItemRepository,
+    TransferRepository,
+    CustodyRepository,
 ]:
     """No se llama nunca: pyright falla acá si un fake deja de cumplir su puerto."""
     db = InMemoryDatabase()
@@ -321,6 +410,8 @@ def fakes_match_their_ports(
         FakeItemsInPlay(),
         InMemoryCategoryRepository(),
         InMemoryItemRepository(db, InMemoryCategoryRepository()),
+        InMemoryTransferRepository(db),
+        InMemoryCustodyRepository(db),
     )
 
 
@@ -344,6 +435,7 @@ async def add_item(  # noqa: PLR0913 -- helper de tests: cada dato tiene su valo
     item = Item(
         id=uuid7(),
         owner_id=owner.id,
+        holder_id=owner.id,
         group_id=group.id if group else None,
         name=name,
         description=None,
@@ -357,6 +449,23 @@ async def add_item(  # noqa: PLR0913 -- helper de tests: cada dato tiene su valo
     return item
 
 
+def lend_item(db: InMemoryDatabase, item: Item, holder: User) -> Item:
+    """Deja el objeto prestado a `holder`, con su evento en la cadena de custodia."""
+    db.custody.append(
+        CustodyEvent(
+            id=uuid7(),
+            item_id=item.id,
+            transfer_id=uuid7(),
+            from_user_id=db.holder_of(item),
+            to_user_id=holder.id,
+            occurred_at=NOW,
+        )
+    )
+    lent = replace(item, holder_id=holder.id, state=ItemState.LENT)
+    db.items[item.id] = lent
+    return lent
+
+
 @dataclass
 class Fakes:
     """Todos los fakes de un test de casos de uso, sobre la misma base en memoria."""
@@ -368,3 +477,5 @@ class Fakes:
     clock: FixedClock
     categories: InMemoryCategoryRepository
     items: InMemoryItemRepository
+    transfers: InMemoryTransferRepository
+    custody: InMemoryCustodyRepository

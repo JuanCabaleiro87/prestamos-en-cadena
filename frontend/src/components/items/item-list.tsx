@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { UNEXPECTED_ERROR_MESSAGE } from '@/api/errors';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
-import { STATE_LABELS } from '@/lib/items/item';
+import { holderText, STATE_LABELS } from '@/lib/items/item';
 import { useMyItems } from '@/lib/items/queries';
 
 /** Mis objetos, con el acceso para cargar uno nuevo. */
@@ -45,6 +45,7 @@ export function ItemList() {
                 <span className="text-muted-foreground text-xs">
                   {item.group ? `En ${item.group.name}` : 'Sin grupo'}
                 </span>
+                {holderText(item) && <span className="text-sm">{holderText(item)}</span>}
               </Link>
             </li>
           ))}

@@ -16,7 +16,7 @@ ADMIN_CANNOT_LEAVE = (
 )
 ITEMS_IN_PLAY = (
     "Primero hay que devolver todo: no se puede dejar el grupo con objetos de otros "
-    "en tu poder ni con objetos propios prestados."
+    "en tu poder, con objetos propios prestados ni con un pedido en curso."
 )
 
 
@@ -32,7 +32,7 @@ async def lucia(sign_up: SignUp) -> Person:
 
 @pytest.fixture
 def items_in_play(app: FastAPI) -> FakeItemsInPlay:
-    """Reemplaza el adaptador provisorio, que siempre dice que no hay objetos en juego."""
+    """Reemplaza la consulta real, para probar la regla sin armar un préstamo entero."""
     fake = FakeItemsInPlay()
     app.dependency_overrides[get_items_in_play] = lambda: fake
     return fake

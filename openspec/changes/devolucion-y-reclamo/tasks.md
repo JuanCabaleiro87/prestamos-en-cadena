@@ -25,7 +25,7 @@
 - [x] 4.2 TDD: tests de `POST /api/items/{id}/return` (201 con la devolución; cancela un pedido; 403 para otro miembro y para el dueño que no lo tiene; 404 para quien no ve el objeto; 409 con devolución en curso) y del flujo completo por HTTP (prestar, reclamar, devolver, confirmar, el objeto disponible y eliminable, la cadena con dos eventos) en rojo, y el endpoint en verde.
 - [x] 4.3 TDD: tests de `reclaimed` y `actions` en `ItemResponse` (detalle, "Mis objetos" y el listado del grupo) y de `kind` en `TransferResponse` en rojo, y los modelos de respuesta en verde.
 - [x] 4.4 TDD: tests de concurrencia con `asyncio.gather` (reclamo y confirmación, reclamo y devolución, dos devoluciones) con resultados válidos en los dos órdenes, en rojo si hace falta, y los locks en verde.
-- [ ] 4.5 Verificar que `test_protected_routes.py` cubre las rutas nuevas sin cambios en `PUBLIC_ROUTES`. Correr `just api-generate` y commitear `backend/openapi.json` y `frontend/src/api/schema.d.ts`.
+- [x] 4.5 Verificar que `test_protected_routes.py` cubre las rutas nuevas sin cambios en `PUBLIC_ROUTES`. Correr `just api-generate` y commitear `backend/openapi.json` y `frontend/src/api/schema.d.ts`.
 
 ## 5. Frontend
 

@@ -1880,6 +1880,105 @@
         }
       }
     },
+    "/api/items/{item_id}/reclaim": {
+      "post": {
+        "tags": [
+          "objetos"
+        ],
+        "summary": "Reclamar un objeto",
+        "description": "El dueño lo reclama, lo tenga quien lo tenga (RN-24): queda marcado y se cancela el\npedido en curso (RN-24a). Después, solo se puede devolver.",
+        "operationId": "reclaim_api_items__item_id__reclaim_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes desde la misma IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión, o la sesión venció.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "El objeto no existe, o no lo podés ver.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lo ves, pero no sos su dueño.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Lo tiene su dueño, ya está reclamado o está volviendo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/groups/{group_id}/items": {
       "get": {
         "tags": [
@@ -2031,6 +2130,105 @@
           },
           "409": {
             "description": "El objeto es tuyo, ya lo tenés o ya tiene un pedido en curso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/items/{item_id}/return": {
+      "post": {
+        "tags": [
+          "pedidos"
+        ],
+        "summary": "Devolver un objeto a su dueño",
+        "description": "Quien lo tiene se lo devuelve al dueño, venga de donde venga (RN-25). Si tenía un\npedido en curso, se cancela. Queda en traspaso hasta que el dueño confirma (RN-26).",
+        "operationId": "return_to_owner_api_items__item_id__return_post",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes desde la misma IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión, o la sesión venció.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "El objeto no existe, o no sos miembro de su grupo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lo ves, pero no lo tenés vos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Ya lo tiene su dueño, o ya está volviendo.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3062,6 +3260,16 @@
         ],
         "title": "InviteRequest"
       },
+      "ItemAction": {
+        "type": "string",
+        "enum": [
+          "request",
+          "return",
+          "reclaim"
+        ],
+        "title": "ItemAction",
+        "description": "Lo que un usuario puede hacer con un objeto, además de verlo."
+      },
       "ItemGroupResponse": {
         "properties": {
           "id": {
@@ -3144,6 +3352,17 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "reclaimed": {
+            "type": "boolean",
+            "title": "Reclaimed"
+          },
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/ItemAction"
+            },
+            "type": "array",
+            "title": "Actions"
           }
         },
         "type": "object",
@@ -3158,10 +3377,12 @@
           "owner",
           "holder",
           "group",
-          "created_at"
+          "created_at",
+          "reclaimed",
+          "actions"
         ],
         "title": "ItemResponse",
-        "description": "Un objeto con su dueño, quien lo tiene ahora (RN-16), su categoría y su grupo\n(`null` si no está en ninguno)."
+        "description": "Un objeto con su dueño, quien lo tiene ahora (RN-16), su categoría y su grupo\n(`null` si no está en ninguno).\n\n`reclaimed` es la marca de RN-15. `actions` sale del dominio: lo que puede hacer\nquien pregunta (pedirlo, devolverlo o reclamarlo), para que la interfaz no repita\nlas reglas."
       },
       "ItemState": {
         "type": "string",
@@ -3171,7 +3392,7 @@
           "in_transfer"
         ],
         "title": "ItemState",
-        "description": "Dónde está el objeto (RN-14). Las transiciones son métodos de `Item`:\n\n    AVAILABLE ──start_transfer()──▶ IN_TRANSFER ──hand_over(to)──▶ LENT\n    LENT      ──start_transfer()──▶ IN_TRANSFER\n    IN_TRANSFER ──end_transfer()──▶ AVAILABLE (lo tiene el dueño) o LENT (no)\n\nQue un objeto prestado vuelva a su dueño llega con la devolución."
+        "description": "Dónde está el objeto (RN-14). Las transiciones son métodos de `Item`:\n\n    AVAILABLE ──start_transfer()──▶ IN_TRANSFER ──hand_over(to)──▶ LENT\n    LENT      ──start_transfer()──▶ IN_TRANSFER\n    IN_TRANSFER ──end_transfer()──▶ AVAILABLE (lo tiene el dueño) o LENT (no)\nIN_TRANSFER ──hand_over(owner)──▶ AVAILABLE (la devolución, sin reclamo)\n\nReclamado (RN-15) no es un estado: es una marca que se suma a cualquiera de ellos."
       },
       "LoginRequest": {
         "properties": {
@@ -3396,12 +3617,23 @@
         ],
         "title": "TransferItemResponse"
       },
+      "TransferKind": {
+        "type": "string",
+        "enum": [
+          "request",
+          "return"
+        ],
+        "title": "TransferKind"
+      },
       "TransferResponse": {
         "properties": {
           "id": {
             "type": "string",
             "format": "uuid",
             "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/TransferKind"
           },
           "item": {
             "$ref": "#/components/schemas/TransferItemResponse"
@@ -3446,6 +3678,7 @@
         "type": "object",
         "required": [
           "id",
+          "kind",
           "item",
           "requester",
           "holder",
@@ -3458,7 +3691,7 @@
           "actions"
         ],
         "title": "TransferResponse",
-        "description": "Un pedido con su objeto, sus tres participantes y lo que puede hacer quien pregunta.\n\n`actions` sale del dominio: la interfaz dibuja un botón por cada una, sin repetir las\nreglas de quién puede hacer qué y cuándo."
+        "description": "Un pedido con su objeto, sus tres participantes y lo que puede hacer quien pregunta.\n\n`kind` dice si es un pedido o una devolución al dueño (RN-25). `requester` es quien\nva a recibir el objeto: en una devolución, el dueño.\n\n`actions` sale del dominio: la interfaz dibuja un botón por cada una, sin repetir las\nreglas de quién puede hacer qué y cuándo."
       },
       "TransferStatus": {
         "type": "string",

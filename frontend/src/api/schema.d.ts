@@ -377,6 +377,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/items/{item_id}/reclaim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reclamar un objeto
+         * @description El dueño lo reclama, lo tenga quien lo tenga (RN-24): queda marcado y se cancela el
+         *     pedido en curso (RN-24a). Después, solo se puede devolver.
+         */
+        post: operations["reclaim_api_items__item_id__reclaim_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/groups/{group_id}/items": {
         parameters: {
             query?: never;
@@ -411,6 +432,27 @@ export interface paths {
          * @description El pedido le llega a quien tiene el objeto, y el objeto pasa a en traspaso (RN-19a).
          */
         post: operations["request_api_items__item_id__transfers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/items/{item_id}/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Devolver un objeto a su dueño
+         * @description Quien lo tiene se lo devuelve al dueño, venga de donde venga (RN-25). Si tenía un
+         *     pedido en curso, se cancela. Queda en traspaso hasta que el dueño confirma (RN-26).
+         */
+        post: operations["return_to_owner_api_items__item_id__return_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -746,6 +788,12 @@ export interface components {
              */
             username: string;
         };
+        /**
+         * ItemAction
+         * @description Lo que un usuario puede hacer con un objeto, además de verlo.
+         * @enum {string}
+         */
+        ItemAction: "request" | "return" | "reclaim";
         /** ItemGroupResponse */
         ItemGroupResponse: {
             /**
@@ -760,6 +808,10 @@ export interface components {
          * ItemResponse
          * @description Un objeto con su dueño, quien lo tiene ahora (RN-16), su categoría y su grupo
          *     (`null` si no está en ninguno).
+         *
+         *     `reclaimed` es la marca de RN-15. `actions` sale del dominio: lo que puede hacer
+         *     quien pregunta (pedirlo, devolverlo o reclamarlo), para que la interfaz no repita
+         *     las reglas.
          */
         ItemResponse: {
             /**
@@ -785,6 +837,10 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Reclaimed */
+            reclaimed: boolean;
+            /** Actions */
+            actions: components["schemas"]["ItemAction"][];
         };
         /**
          * ItemState
@@ -793,8 +849,9 @@ export interface components {
          *         AVAILABLE ──start_transfer()──▶ IN_TRANSFER ──hand_over(to)──▶ LENT
          *         LENT      ──start_transfer()──▶ IN_TRANSFER
          *         IN_TRANSFER ──end_transfer()──▶ AVAILABLE (lo tiene el dueño) o LENT (no)
+         *     IN_TRANSFER ──hand_over(owner)──▶ AVAILABLE (la devolución, sin reclamo)
          *
-         *     Que un objeto prestado vuelva a su dueño llega con la devolución.
+         *     Reclamado (RN-15) no es un estado: es una marca que se suma a cualquiera de ellos.
          * @enum {string}
          */
         ItemState: "available" | "lent" | "in_transfer";
@@ -924,8 +981,16 @@ export interface components {
             name: string;
         };
         /**
+         * TransferKind
+         * @enum {string}
+         */
+        TransferKind: "request" | "return";
+        /**
          * TransferResponse
          * @description Un pedido con su objeto, sus tres participantes y lo que puede hacer quien pregunta.
+         *
+         *     `kind` dice si es un pedido o una devolución al dueño (RN-25). `requester` es quien
+         *     va a recibir el objeto: en una devolución, el dueño.
          *
          *     `actions` sale del dominio: la interfaz dibuja un botón por cada una, sin repetir las
          *     reglas de quién puede hacer qué y cuándo.
@@ -936,6 +1001,7 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            kind: components["schemas"]["TransferKind"];
             item: components["schemas"]["TransferItemResponse"];
             requester: components["schemas"]["PersonResponse"];
             holder: components["schemas"]["PersonResponse"];
@@ -2447,6 +2513,82 @@ export interface operations {
             };
         };
     };
+    reclaim_api_items__item_id__reclaim_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemResponse"];
+                };
+            };
+            /** @description Sin sesión, o la sesión venció. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lo ves, pero no sos su dueño. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description El objeto no existe, o no lo podés ver. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lo tiene su dueño, ya está reclamado o está volviendo. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Demasiadas solicitudes desde la misma IP. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     group_items_api_groups__group_id__items_get: {
         parameters: {
             query?: never;
@@ -2544,6 +2686,82 @@ export interface operations {
                 };
             };
             /** @description El objeto es tuyo, ya lo tenés o ya tiene un pedido en curso. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Demasiadas solicitudes desde la misma IP. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    return_to_owner_api_items__item_id__return_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransferResponse"];
+                };
+            };
+            /** @description Sin sesión, o la sesión venció. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lo ves, pero no lo tenés vos. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description El objeto no existe, o no sos miembro de su grupo. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Ya lo tiene su dueño, o ya está volviendo. */
             409: {
                 headers: {
                     [name: string]: unknown;

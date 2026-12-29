@@ -79,6 +79,7 @@ Una app para prestar cosas (libros, juegos, herramientas) dentro de **grupos de 
 - **RN-28** El historial es **inmutable**: los eventos nunca se editan ni se borran, y quién tiene el objeto ahora se deduce de ese historial.
   - (confirmado) La cadena nace en el cambio 4: cada entrega confirmada agrega un evento. Por eso eliminar un objeto es un **borrado lógico**: desaparece de los listados y no se puede pedir, pero su historial queda intacto. El cambio 6 suma la vista del dueño y el contador de días.
 - **RN-29** El dueño ve la cadena completa de sus objetos y un **contador de días** con quien lo tiene ahora.
+  - (confirmado) La cadena incluye los tramos en que lo tuvo el dueño, desde que creó el objeto. Los días son días corridos de 24 h desde la entrega confirmada. El contador aparece en la página del objeto y en "Mis objetos".
 - **RN-29a** Los miembros del grupo ven quién tiene el objeto ahora (RN-16), pero el historial completo lo ve **solo el dueño**.
 
 ### 2.9 Notificaciones

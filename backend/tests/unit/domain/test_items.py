@@ -17,6 +17,7 @@ from prestamos.domain.items import (
     InvalidItemNameError,
     Item,
     ItemAlreadyRequestedError,
+    ItemNotInTransferError,
     ItemNotWithOwnerError,
     ItemState,
     OwnItemRequestError,
@@ -175,3 +176,49 @@ def test_item_you_already_hold_cannot_be_requested() -> None:
 def test_item_in_transfer_cannot_be_requested() -> None:
     with pytest.raises(ItemAlreadyRequestedError):
         ensure_requestable(replace(AVAILABLE_ITEM, state=ItemState.IN_TRANSFER), uuid4())
+
+
+@pytest.mark.parametrize("item", [AVAILABLE_ITEM, lent_to(uuid4())])
+def test_request_puts_item_in_transfer(item: Item) -> None:
+    in_transfer = item.start_transfer()
+
+    assert in_transfer.state is ItemState.IN_TRANSFER
+    assert in_transfer.holder_id == item.holder_id
+
+
+def test_item_in_transfer_cannot_start_another() -> None:
+    with pytest.raises(ItemAlreadyRequestedError):
+        replace(AVAILABLE_ITEM, state=ItemState.IN_TRANSFER).start_transfer()
+
+
+def test_ended_transfer_returns_to_available_with_the_owner() -> None:
+    assert AVAILABLE_ITEM.start_transfer().end_transfer().state is ItemState.AVAILABLE
+
+
+def test_ended_transfer_returns_to_lent_with_another_holder() -> None:
+    holder = uuid4()
+
+    ended = lent_to(holder).start_transfer().end_transfer()
+
+    assert ended.state is ItemState.LENT
+    assert ended.holder_id == holder
+
+
+def test_ending_requires_a_transfer() -> None:
+    with pytest.raises(ItemNotInTransferError):
+        AVAILABLE_ITEM.end_transfer()
+
+
+def test_hand_over_changes_the_holder_and_lends_it() -> None:
+    receiver = uuid4()
+
+    handed = AVAILABLE_ITEM.start_transfer().hand_over(receiver)
+
+    assert handed.holder_id == receiver
+    assert handed.state is ItemState.LENT
+    assert handed.owner_id == OWNER_ID
+
+
+def test_hand_over_requires_a_transfer() -> None:
+    with pytest.raises(ItemNotInTransferError):
+        AVAILABLE_ITEM.hand_over(uuid4())

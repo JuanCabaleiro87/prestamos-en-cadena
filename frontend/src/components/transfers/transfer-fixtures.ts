@@ -25,3 +25,16 @@ export function aTransfer(overrides: Partial<Transfer> = {}): Transfer {
     ...overrides,
   };
 }
+
+/** Mati le devuelve a lucia su Catán: aprobada desde que nace, falta que lucia confirme. */
+export function aReturn(overrides: Partial<Transfer> = {}): Transfer {
+  return aTransfer({
+    kind: 'return',
+    requester: LUCIA,
+    holder: MATI,
+    status: 'approved',
+    holder_approved: true,
+    actions: ['confirm', 'cancel'],
+    ...overrides,
+  });
+}

@@ -29,7 +29,8 @@ async function act({ id, action }: { id: string; action: TransferAction }) {
   return data;
 }
 
-/** Qué pasa, contado desde el lugar de quien mira: quien pidió, quien lo tiene o el dueño. */
+/** Qué pasa, contado desde el lugar de quien mira: quien pidió, quien lo tiene o el dueño.
+ * En una devolución, quien recibe (`requester`) es el dueño. */
 function summary(transfer: Transfer, me: string | undefined) {
   const item = (
     <Link
@@ -39,6 +40,17 @@ function summary(transfer: Transfer, me: string | undefined) {
       {transfer.item.name}
     </Link>
   );
+  if (transfer.kind === 'return') {
+    return transfer.holder.id === me ? (
+      <>
+        Le estás devolviendo {item} a {transfer.owner.username}
+      </>
+    ) : (
+      <>
+        {transfer.holder.username} te está devolviendo {item}
+      </>
+    );
+  }
   if (transfer.requester.id === me) {
     return (
       <>
@@ -62,6 +74,11 @@ function summary(transfer: Transfer, me: string | undefined) {
 
 /** En qué etapa está: qué respuestas faltan, o que falta confirmar la entrega. */
 function stage(transfer: Transfer, me: string | undefined) {
+  if (transfer.kind === 'return') {
+    return transfer.requester.id === me
+      ? 'Cuando lo tengas en tus manos, confirmá que lo recibiste.'
+      : `Falta que ${transfer.requester.username} confirme que lo recibió.`;
+  }
   if (transfer.status === 'approved') {
     return transfer.requester.id === me
       ? 'Aprobado: cuando lo tengas en tus manos, confirmá que lo recibiste.'
@@ -76,6 +93,24 @@ function stage(transfer: Transfer, me: string | undefined) {
   if (others.length === 0) return 'Falta tu respuesta.';
   const named = `Falta la respuesta de ${others.join(' y de ')}`;
   return mine ? `${named} y la tuya.` : `${named}.`;
+}
+
+/** Los textos para cancelar: una devolución se cancela y el objeto se queda donde está. */
+function cancelTexts(transfer: Transfer, me: string | undefined) {
+  const name = transfer.item.name;
+  if (transfer.kind !== 'return') {
+    return {
+      trigger: 'Cancelar el traspaso',
+      title: `¿Cancelar el traspaso de ${name}?`,
+      description: 'El objeto vuelve a quedar con quien lo tenía, como si nada.',
+    };
+  }
+  const holder = transfer.holder.id === me ? 'vos' : transfer.holder.username;
+  return {
+    trigger: 'Cancelar la devolución',
+    title: `¿Cancelar la devolución de ${name}?`,
+    description: `El objeto sigue con ${holder}, como si nada.`,
+  };
 }
 
 function TransferCard({ transfer, me }: { transfer: Transfer; me: string | undefined }) {
@@ -116,9 +151,7 @@ function TransferCard({ transfer, me }: { transfer: Transfer; me: string | undef
         )}
         {can('cancel') && (
           <ConfirmDialog
-            trigger="Cancelar el traspaso"
-            title={`¿Cancelar el traspaso de ${transfer.item.name}?`}
-            description="El objeto vuelve a quedar con quien lo tenía, como si nada."
+            {...cancelTexts(transfer, me)}
             confirm="Sí, cancelar"
             disabled={busy}
             onConfirm={() => run('cancel')}

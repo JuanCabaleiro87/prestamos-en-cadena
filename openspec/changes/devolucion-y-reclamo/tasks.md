@@ -31,7 +31,7 @@
 
 - [x] 5.1 TDD: tests de la marca "Reclamado" en "Mis objetos", la sección del grupo y la página del objeto en rojo, y los componentes en verde.
 - [x] 5.2 TDD: tests de los botones de la página del objeto a partir de `actions` ("Pedir prestado" sin `canRequest`, "Devolver" con su confirmación, "Reclamar" con el aviso de RN-24b; cancelar el aviso no reclama; un 409 muestra su mensaje) en rojo, y los botones en verde.
-- [ ] 5.3 TDD: tests de las tarjetas de devolución en "Pedidos" (textos para el dueño y para quien devuelve, confirmar y cancelar, el contador del encabezado) en rojo, y los componentes en verde.
+- [x] 5.3 TDD: tests de las tarjetas de devolución en "Pedidos" (textos para el dueño y para quien devuelve, confirmar y cancelar, el contador del encabezado) en rojo, y los componentes en verde.
 
 ## 6. Cierre
 

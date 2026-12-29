@@ -42,11 +42,14 @@ class Category:
 class Item:
     """Un objeto. Sin `group_id` no está en ningún grupo y solo lo ve su dueño (S-04).
 
-    `requires_approval` es el campo `consultar` del brief (RN-12, RN-13).
+    `holder_id` es quien lo tiene ahora: no se guarda, se deduce de la cadena de custodia
+    (RN-28). Sin eventos, lo tiene su dueño. `requires_approval` es el campo `consultar`
+    del brief (RN-12, RN-13).
     """
 
     id: UUID
     owner_id: UUID
+    holder_id: UUID
     group_id: UUID | None
     name: str
     description: str | None
@@ -73,6 +76,31 @@ class UnknownCategoryError(DomainError):
 
 class ItemNotWithOwnerError(DomainError):
     message = "Primero el objeto tiene que volver a tus manos."
+
+
+class OwnItemRequestError(DomainError):
+    message = "Ese objeto ya es tuyo: no hace falta pedírselo a nadie."
+
+
+class AlreadyHoldingItemError(DomainError):
+    message = "Ese objeto ya lo tenés vos."
+
+
+class ItemAlreadyRequestedError(DomainError):
+    message = "Llegaste tarde: alguien ya pidió ese objeto. Probá cuando termine el traspaso."
+
+
+def ensure_requestable(item: Item, requester_id: UUID) -> None:
+    """Un objeto no se pide si es propio, si ya se tiene (S-09) o si está en traspaso (RN-18).
+
+    El orden importa: a quien pide su propio objeto le sirve más saber que es suyo.
+    """
+    if item.owner_id == requester_id:
+        raise OwnItemRequestError
+    if item.holder_id == requester_id:
+        raise AlreadyHoldingItemError
+    if item.state is ItemState.IN_TRANSFER:
+        raise ItemAlreadyRequestedError
 
 
 def ensure_with_owner(item: Item) -> None:

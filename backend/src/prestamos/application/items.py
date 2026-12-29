@@ -72,6 +72,7 @@ async def create_item(
     item = Item(
         id=uuid7(),
         owner_id=owner.id,
+        holder_id=owner.id,
         group_id=group_id,
         name=normalize_item_name(data.name),
         description=normalize_item_description(data.description),

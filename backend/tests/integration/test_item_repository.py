@@ -21,6 +21,7 @@ def new_item(owner: User, name: str, group: Group | None = None) -> Item:
     return Item(
         id=uuid7(),
         owner_id=owner.id,
+        holder_id=owner.id,
         group_id=group.id if group else None,
         name=name,
         description="Con mecha de 8 mm",

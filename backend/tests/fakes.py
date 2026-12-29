@@ -344,6 +344,7 @@ async def add_item(  # noqa: PLR0913 -- helper de tests: cada dato tiene su valo
     item = Item(
         id=uuid7(),
         owner_id=owner.id,
+        holder_id=owner.id,
         group_id=group.id if group else None,
         name=name,
         description=None,

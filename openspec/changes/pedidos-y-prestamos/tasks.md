@@ -2,7 +2,7 @@
 
 ## 1. Dominio (sin base)
 
-- [ ] 1.1 TDD: tests de `ensure_requestable` (objeto propio con `OwnItemRequestError`, objeto que ya tiene con `AlreadyHoldingItemError`, en traspaso con `ItemAlreadyRequestedError`, disponible y prestado pasan) en rojo; `holder_id` en `Item`, los errores y la regla en verde.
+- [x] 1.1 TDD: tests de `ensure_requestable` (objeto propio con `OwnItemRequestError`, objeto que ya tiene con `AlreadyHoldingItemError`, en traspaso con `ItemAlreadyRequestedError`, disponible y prestado pasan) en rojo; `holder_id` en `Item`, los errores y la regla en verde.
 - [ ] 1.2 TDD: tests de las transiciones del objeto (`start_transfer` desde disponible y prestado, y error desde en traspaso; `end_transfer` vuelve a disponible o a prestado según quién lo tiene; `hand_over` cambia quién lo tiene y lo deja prestado) en rojo, y los métodos de `Item` en verde.
 - [ ] 1.3 TDD: tests de la creación del pedido (`needs_owner_approval` según `consultar` y según quién lo tiene) y de `approve` (el dueño que lo tiene lo aprueba solo; las dos aprobaciones en cualquier orden; aprobar dos veces con `TransferAlreadyAnsweredError`; quien pidió con `NotTransferParticipantActionError`; el dueño sin aprobación pendiente con 403) en rojo, y `domain/transfers.py` en verde.
 - [ ] 1.4 TDD: tests de `reject`, `cancel` y `confirm` (quién puede, en qué estado, `closed_by` y `closed_at`, el 403 antes que el 409) en rojo, y las transiciones en verde.

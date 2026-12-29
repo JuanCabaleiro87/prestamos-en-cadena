@@ -125,6 +125,7 @@ def _to_domain(record: ItemRecord) -> Item:
     return Item(
         id=record.id,
         owner_id=record.owner_id,
+        holder_id=record.owner_id,  # hasta que la cadena de custodia exista en la base
         group_id=record.group_id,
         name=record.name,
         description=record.description,

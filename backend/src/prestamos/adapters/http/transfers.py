@@ -10,9 +10,14 @@ from uuid import UUID
 from fastapi import APIRouter, status
 from pydantic import BaseModel
 
-from prestamos.adapters.http.dependencies import CurrentUser, TransfersPorts
+from prestamos.adapters.http.dependencies import (
+    CurrentUser,
+    InvolvedTransfer,
+    Transfers,
+    TransfersPorts,
+)
 from prestamos.adapters.http.errors import error_responses
-from prestamos.application.transfers import request_item, view_transfer
+from prestamos.application.transfers import list_my_transfers, request_item, view_transfer
 from prestamos.domain.transfers import TransferAction, TransferStatus
 from prestamos.domain.users import User
 from prestamos.ports.transfers import TransferView
@@ -21,6 +26,7 @@ item_transfers_router = APIRouter(prefix="/items/{item_id}/transfers", tags=["pe
 router = APIRouter(prefix="/transfers", tags=["pedidos"])
 
 ITEM_NOT_FOUND = {status.HTTP_404_NOT_FOUND: "El objeto no existe, o no sos miembro de su grupo."}
+TRANSFER_NOT_FOUND = {status.HTTP_404_NOT_FOUND: "El pedido no existe, o no participás de él."}
 NOT_REQUESTABLE = {
     status.HTTP_409_CONFLICT: "El objeto es tuyo, ya lo tenés o ya tiene un pedido en curso."
 }
@@ -84,3 +90,20 @@ async def request(item_id: UUID, user: CurrentUser, ports: TransfersPorts) -> Tr
     transfer = await request_item(item_id, user, ports=ports)
     view = await view_transfer(transfer, transfers=ports.transfers)
     return TransferResponse.from_view(view, user)
+
+
+@router.get("", summary="Mis traspasos en curso")
+async def list_mine(user: CurrentUser, transfers: Transfers) -> list[TransferResponse]:
+    """Los pedidos pendientes y aprobados en los que participás, del más nuevo al más viejo."""
+    views = await list_my_transfers(user, transfers=transfers)
+    return [TransferResponse.from_view(view, user) for view in views]
+
+
+@router.get(
+    "/{transfer_id}", summary="Ver un pedido", responses=error_responses(TRANSFER_NOT_FOUND)
+)
+async def get(
+    transfer: InvolvedTransfer, user: CurrentUser, transfers: Transfers
+) -> TransferResponse:
+    """Lo ven quien lo pidió, quien tiene el objeto y su dueño."""
+    return TransferResponse.from_view(await view_transfer(transfer, transfers=transfers), user)

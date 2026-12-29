@@ -3,11 +3,13 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, Select, delete, select, update
+from sqlalchemy import ColumnElement, Select, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from prestamos.adapters.persistence.models import (
     CategoryRecord,
+    CustodyEventRecord,
     GroupRecord,
     ItemRecord,
     UserRecord,
@@ -55,28 +57,37 @@ class SqlAlchemyItemRepository:
         await self._session.flush()
 
     async def delete(self, item_id: UUID, now: datetime) -> None:
-        await self._session.execute(delete(ItemRecord).where(ItemRecord.id == item_id))
+        await self._session.execute(
+            update(ItemRecord).where(ItemRecord.id == item_id).values(deleted_at=now)
+        )
 
     async def get(self, item_id: UUID) -> Item | None:
-        record = await self._session.get(ItemRecord, item_id)
-        return _to_domain(record) if record else None
+        row = (await self._session.execute(_items_query().where(ItemRecord.id == item_id))).first()
+        return _to_domain(*row) if row else None
 
     async def get_for_update(self, item_id: UUID) -> Item | None:
-        record = await self._session.scalar(
-            select(ItemRecord)
-            .where(ItemRecord.id == item_id)
-            # FOR UPDATE: la fila del objeto es el punto donde se ordenan las operaciones
-            # simultáneas sobre él (ADR 0006). `populate_existing` relee la fila aunque la
-            # sesión ya la tenga en memoria, así se ve lo que dejó la otra transacción.
-            .with_for_update()
-            .execution_options(populate_existing=True)
-        )
-        return _to_domain(record) if record else None
+        row = (
+            await self._session.execute(
+                _items_query()
+                .where(ItemRecord.id == item_id)
+                # FOR UPDATE: la fila del objeto es el punto donde se ordenan las
+                # operaciones simultáneas sobre él (ADR 0006). `populate_existing` relee
+                # la fila aunque la sesión ya la tenga en memoria, así se ve lo que dejó
+                # la otra transacción.
+                .with_for_update(of=ItemRecord)
+                .execution_options(populate_existing=True)
+            )
+        ).first()
+        return _to_domain(*row) if row else None
 
     async def lock_owned_in_group(self, group_id: UUID, owner_id: UUID) -> None:
         await self._session.execute(
             select(ItemRecord.id)
-            .where(ItemRecord.group_id == group_id, ItemRecord.owner_id == owner_id)
+            .where(
+                ItemRecord.group_id == group_id,
+                ItemRecord.owner_id == owner_id,
+                ItemRecord.deleted_at.is_(None),
+            )
             .with_for_update()
         )
 
@@ -93,7 +104,11 @@ class SqlAlchemyItemRepository:
     async def remove_from_group(self, group_id: UUID, owner_id: UUID) -> None:
         await self._session.execute(
             update(ItemRecord)
-            .where(ItemRecord.group_id == group_id, ItemRecord.owner_id == owner_id)
+            .where(
+                ItemRecord.group_id == group_id,
+                ItemRecord.owner_id == owner_id,
+                ItemRecord.deleted_at.is_(None),
+            )
             .values(group_id=None)
         )
 
@@ -101,28 +116,60 @@ class SqlAlchemyItemRepository:
         rows = await self._session.execute(_views_query().where(condition))
         return [
             ItemView(
-                item=_to_domain(record),
-                owner_username=owner_username,
-                holder_username=owner_username,
-                category_name=category_name,
-                group_name=group_name,
+                item=_to_domain(record, holder_id),
+                owner_username=owner_name,
+                holder_username=holder_name,
+                category_name=category,
+                group_name=group,
             )
-            for record, owner_username, category_name, group_name in rows
+            for record, holder_id, owner_name, holder_name, category, group in rows
         ]
 
 
-def _views_query() -> Select[ItemRecord, str, str, str]:
-    """Los objetos con los nombres de su dueño, su categoría y su grupo, por nombre.
+def _holder_id() -> ColumnElement[UUID]:
+    """Quién tiene el objeto: quien lo recibió en el último evento de su cadena, o su
+    dueño si la cadena está vacía (RN-28). Es una subconsulta correlacionada, que usa el
+    índice `(item_id, occurred_at)`.
+    """
+    last_receiver = (
+        select(CustodyEventRecord.to_user_id)
+        .where(CustodyEventRecord.item_id == ItemRecord.id)
+        .order_by(CustodyEventRecord.occurred_at.desc(), CustodyEventRecord.id.desc())
+        .limit(1)
+        .scalar_subquery()
+    )
+    return func.coalesce(last_receiver, ItemRecord.owner_id)
+
+
+def _items_query() -> Select[ItemRecord, UUID]:
+    """Los objetos no eliminados, con quién los tiene."""
+    return select(ItemRecord, _holder_id()).where(ItemRecord.deleted_at.is_(None))
+
+
+def _views_query() -> Select[ItemRecord, UUID, str, str, str, str]:
+    """Los objetos no eliminados con quién los tiene y los nombres de su dueño, de quien
+    los tiene, de su categoría y de su grupo, por nombre.
 
     El grupo va con un outer join porque es opcional (S-04): para un objeto sin grupo, su
     nombre llega como `None`, aunque SQLAlchemy lo tipa como `str` (la columna no admite
     nulos). `ItemView.group_name` lo declara opcional.
     """
+    holder_id = _holder_id()
+    owner, holder = aliased(UserRecord), aliased(UserRecord)
     return (
-        select(ItemRecord, UserRecord.username, CategoryRecord.name, GroupRecord.name)
-        .join(UserRecord, UserRecord.id == ItemRecord.owner_id)
+        select(
+            ItemRecord,
+            holder_id,
+            owner.username,
+            holder.username,
+            CategoryRecord.name,
+            GroupRecord.name,
+        )
+        .join(owner, owner.id == ItemRecord.owner_id)
+        .join(holder, holder.id == holder_id)
         .join(CategoryRecord, CategoryRecord.slug == ItemRecord.category)
         .outerjoin(GroupRecord, GroupRecord.id == ItemRecord.group_id)
+        .where(ItemRecord.deleted_at.is_(None))
         .order_by(ItemRecord.name, ItemRecord.id)
     )
 
@@ -142,11 +189,11 @@ def _to_record(item: Item) -> ItemRecord:
     )
 
 
-def _to_domain(record: ItemRecord) -> Item:
+def _to_domain(record: ItemRecord, holder_id: UUID) -> Item:
     return Item(
         id=record.id,
         owner_id=record.owner_id,
-        holder_id=record.owner_id,  # hasta que la cadena de custodia exista en la base
+        holder_id=holder_id,
         group_id=record.group_id,
         name=record.name,
         description=record.description,

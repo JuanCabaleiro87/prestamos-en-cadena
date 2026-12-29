@@ -101,6 +101,40 @@ class Transfer:
             return replace(approved, status=TransferStatus.APPROVED)
         return approved
 
+    def reject(self, user_id: UUID, now: datetime) -> Transfer:
+        """Rechaza el pedido alguien cuya aprobación falta, y el pedido se cae (RN-20a).
+
+        Quien ya aprobó y se arrepiente cancela el traspaso.
+        """
+        self._ensure_answerable(user_id)
+        return self._close(TransferStatus.REJECTED, user_id, now)
+
+    def cancel(self, user_id: UUID, now: datetime) -> Transfer:
+        """El dueño, quien tiene el objeto o quien lo pidió cancelan el traspaso (RN-23a)."""
+        if user_id not in self.participants:
+            raise NotTransferParticipantActionError
+        if not self.status.is_active:
+            raise TransferClosedError
+        return self._close(TransferStatus.CANCELLED, user_id, now)
+
+    def confirm(self, user_id: UUID, now: datetime) -> Transfer:
+        """Quien pidió el objeto confirma que lo recibió (RN-22). Solo con el pedido aprobado."""
+        if user_id != self.requester_id:
+            raise NotTransferParticipantActionError
+        if self.status is TransferStatus.PENDING:
+            raise TransferNotApprovedError
+        if self.status is not TransferStatus.APPROVED:
+            raise TransferClosedError
+        return self._close(TransferStatus.COMPLETED, user_id, now)
+
+    @property
+    def participants(self) -> frozenset[UUID]:
+        """Quien lo pidió, quien tiene el objeto y su dueño: los únicos que ven el pedido."""
+        return frozenset({self.requester_id, self.holder_id, self.owner_id})
+
+    def _close(self, status: TransferStatus, user_id: UUID, now: datetime) -> Transfer:
+        return replace(self, status=status, closed_by=user_id, closed_at=now)
+
     def _approvers(self) -> set[UUID]:
         approvers = {self.holder_id}
         if self.needs_owner_approval:

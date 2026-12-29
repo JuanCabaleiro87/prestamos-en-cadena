@@ -24,8 +24,9 @@ class ItemState(StrEnum):
         AVAILABLE ──start_transfer()──▶ IN_TRANSFER ──hand_over(to)──▶ LENT
         LENT      ──start_transfer()──▶ IN_TRANSFER
         IN_TRANSFER ──end_transfer()──▶ AVAILABLE (lo tiene el dueño) o LENT (no)
+    IN_TRANSFER ──hand_over(owner)──▶ AVAILABLE (la devolución, sin reclamo)
 
-    Que un objeto prestado vuelva a su dueño llega con la devolución.
+    Reclamado (RN-15) no es un estado: es una marca que se suma a cualquiera de ellos.
     """
 
     AVAILABLE = "available"  # lo tiene el dueño
@@ -47,7 +48,8 @@ class Item:
 
     `holder_id` es quien lo tiene ahora: no se guarda, se deduce de la cadena de custodia
     (RN-28). Sin eventos, lo tiene su dueño. `requires_approval` es el campo `consultar`
-    del brief (RN-12, RN-13).
+    del brief (RN-12, RN-13). `reclaimed_at` marca cuándo lo reclamó el dueño (RN-24), y
+    se borra cuando el objeto vuelve a sus manos.
     """
 
     id: UUID
@@ -61,6 +63,11 @@ class Item:
     requires_approval: bool
     state: ItemState
     created_at: datetime
+    reclaimed_at: datetime | None = None
+
+    @property
+    def reclaimed(self) -> bool:
+        return self.reclaimed_at is not None
 
     def start_transfer(self) -> Item:
         """Al pedirse, el objeto pasa a en traspaso, todavía con quien lo tiene (RN-19a)."""
@@ -78,8 +85,14 @@ class Item:
         return replace(self, state=state)
 
     def hand_over(self, to: UUID) -> Item:
-        """La entrega confirmada cambia quién lo tiene, y el objeto queda prestado (RN-22)."""
+        """La entrega confirmada cambia quién lo tiene (RN-22).
+
+        A otro miembro, el objeto queda prestado. Al dueño (la devolución), vuelve a estar
+        disponible y deja de estar reclamado (RN-26).
+        """
         self._ensure_in_transfer()
+        if to == self.owner_id:
+            return replace(self, holder_id=to, state=ItemState.AVAILABLE, reclaimed_at=None)
         return replace(self, holder_id=to, state=ItemState.LENT)
 
     def _ensure_in_transfer(self) -> None:

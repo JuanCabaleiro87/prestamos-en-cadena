@@ -89,7 +89,7 @@ class AdminCannotLeaveError(DomainError):
 class MemberHasItemsInPlayError(DomainError):
     message = (
         "Primero hay que devolver todo: no se puede dejar el grupo con objetos de otros "
-        "en tu poder ni con objetos propios prestados."
+        "en tu poder, con objetos propios prestados ni con un pedido en curso."
     )
 
 
@@ -100,7 +100,8 @@ def ensure_can_leave(group: Group, user_id: UUID) -> None:
 
 
 def ensure_nothing_in_play(*, has_items_in_play: bool) -> None:
-    """No se deja un grupo con objetos de otros en tu poder ni propios prestados (RN-08).
+    """No se deja un grupo con objetos en juego (RN-08): de otros, propios prestados o
+    con un pedido en curso.
 
     Se aplica al salir y al ser quitado. Qué cuenta como objeto en juego lo decide el
     puerto `ItemsInPlay`; acá solo vive la regla.

@@ -31,7 +31,7 @@
 - [x] 4.2 TDD: tests de `GET /api/transfers`, `GET /api/transfers/{id}` y la dependencia `InvolvedTransfer` (404 para quien no participa y para el administrador del grupo, `actions` según quién pregunta) en rojo, y los endpoints en verde.
 - [x] 4.3 TDD: tests de `approve`, `reject`, `cancel` y `confirm` por HTTP (el flujo completo de un préstamo y de un traspaso en cadena con `consultar`; los 403 y 409 de cada acción) en rojo, y los endpoints en verde.
 - [x] 4.4 TDD: tests de `holder` en `ItemResponse` (detalle, "Mis objetos" y el listado del grupo tras un préstamo) y del borrado lógico por HTTP (204, 404 después, los eventos siguen en la base) en rojo, y el cambio en verde.
-- [ ] 4.5 TDD: tests de integración de RN-08 por HTTP al salir y al ser quitado (objeto ajeno, objeto propio prestado, pedido en curso como quien pide y como dueño) en rojo, y el cambio en verde si hace falta.
+- [x] 4.5 TDD: tests de integración de RN-08 por HTTP al salir y al ser quitado (objeto ajeno, objeto propio prestado, pedido en curso como quien pide y como dueño) en rojo, y el cambio en verde si hace falta.
 - [ ] 4.6 TDD: tests de concurrencia con `asyncio.gather` (dos pedidos al mismo tiempo: un 201 y un 409; cancelar y confirmar al mismo tiempo; pedir y eliminar; pedir y salir del grupo, con los resultados válidos en los dos órdenes) en rojo, y los locks de las decisiones 4 y 5 del diseño en verde.
 - [ ] 4.7 Verificar que `test_protected_routes.py` cubre las rutas nuevas sin cambios en `PUBLIC_ROUTES`. Correr `just api-generate`, verificar en el OpenAPI que los endpoints nuevos documentan sus 403, 404 y 409, y commitear `backend/openapi.json` y `frontend/src/api/schema.d.ts`.
 

@@ -130,12 +130,17 @@ class ItemAlreadyRequestedError(DomainError):
     message = "Llegaste tarde: alguien ya pidió ese objeto. Probá cuando termine el traspaso."
 
 
+class ItemReclaimedError(DomainError):
+    message = "Su dueño lo reclamó: ahora solo puede volver a él."
+
+
 class ItemNotInTransferError(DomainError):
     message = "Ese objeto no tiene un traspaso en curso."
 
 
 def ensure_requestable(item: Item, requester_id: UUID) -> None:
-    """Un objeto no se pide si es propio, si ya se tiene (S-09) o si está en traspaso (RN-18).
+    """Un objeto no se pide si es propio, si ya se tiene (S-09), si está en traspaso o si
+    está reclamado (RN-18).
 
     El orden importa: a quien pide su propio objeto le sirve más saber que es suyo.
     """
@@ -143,6 +148,8 @@ def ensure_requestable(item: Item, requester_id: UUID) -> None:
         raise OwnItemRequestError
     if item.holder_id == requester_id:
         raise AlreadyHoldingItemError
+    if item.reclaimed:
+        raise ItemReclaimedError
     if item.state is ItemState.IN_TRANSFER:
         raise ItemAlreadyRequestedError
 

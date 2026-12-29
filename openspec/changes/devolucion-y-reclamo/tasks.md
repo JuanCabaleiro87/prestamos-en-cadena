@@ -3,7 +3,7 @@
 ## 1. Dominio (sin base)
 
 - [x] 1.1 TDD: tests de `hand_over` al dueño (queda disponible y sin reclamo) y a otro (queda prestado, con el reclamo intacto), y de `end_transfer` sin tocar el reclamo, en rojo; `reclaimed_at`, `reclaimed` y el cambio en `Item` en verde.
-- [ ] 1.2 TDD: tests de `ensure_requestable` con un objeto reclamado (`ItemReclaimedError`, después de los chequeos de S-09) en rojo, y la regla en verde.
+- [x] 1.2 TDD: tests de `ensure_requestable` con un objeto reclamado (`ItemReclaimedError`, después de los chequeos de S-09) en rojo, y la regla en verde.
 - [ ] 1.3 TDD: tests de `reclaim` (prestado queda reclamado; con un pedido en curso lo cancela con el dueño como `closed_by`; quien no es dueño con 403; el dueño que lo tiene, ya reclamado y con devolución en curso con 409, en ese orden) en rojo, y la función en verde.
 - [ ] 1.4 TDD: tests de `TransferKind` y `return_item` (devolución aprobada al dueño, objeto en traspaso; con un pedido en curso lo cancela; después de varias manos va al dueño; quien no lo tiene con 403; el dueño con 409; con devolución en curso con 409) y de que el dueño confirma y los dos cancelan una devolución, en rojo, y las funciones en verde.
 - [ ] 1.5 TDD: tests de `Item.actions_for` (pedir, devolver y reclamar para el dueño, quien lo tiene y otro miembro, en cada estado, reclamado y con devolución en curso) en rojo; `ItemAction`, `returning` y la función en verde.

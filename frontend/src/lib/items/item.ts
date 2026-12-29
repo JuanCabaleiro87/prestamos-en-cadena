@@ -50,3 +50,13 @@ export const STATE_LABELS = {
   lent: 'Prestado',
   in_transfer: 'En traspaso',
 } as const;
+
+type Holding = {
+  owner: { id: string };
+  holder: { id: string; username: string };
+};
+
+/** "Lo tiene mati" cuando el objeto no está con su dueño (RN-16); si no, nada. */
+export function holderText(item: Holding) {
+  return item.holder.id === item.owner.id ? null : `Lo tiene ${item.holder.username}`;
+}

@@ -29,12 +29,13 @@ from prestamos.domain.items import (
     ITEM_NAME_MAX_LENGTH,
     ItemState,
 )
-from prestamos.domain.transfers import TransferStatus
+from prestamos.domain.transfers import TransferKind, TransferStatus
 from prestamos.domain.users import USERNAME_MAX_LENGTH
 
 _STATUS_VALUES = ", ".join(f"'{status}'" for status in InvitationStatus)
 _ITEM_STATE_VALUES = ", ".join(f"'{state}'" for state in ItemState)
 _TRANSFER_STATUS_VALUES = ", ".join(f"'{status}'" for status in TransferStatus)
+_TRANSFER_KIND_VALUES = ", ".join(f"'{kind}'" for kind in TransferKind)
 _ACTIVE_TRANSFER_VALUES = ", ".join(f"'{status}'" for status in TransferStatus if status.is_active)
 CATEGORY_SLUG_MAX_LENGTH = 40
 CATEGORY_NAME_MAX_LENGTH = 40
@@ -127,12 +128,20 @@ class ItemRecord(Base):
     # Borrado lógico: con fecha, el objeto no existe para la app, pero su cadena de
     # custodia queda (RN-28).
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Cuándo lo reclamó el dueño (RN-24); se borra cuando el objeto vuelve a sus manos.
+    reclaimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class TransferRecord(Base):
     __tablename__ = "transfers"
     __table_args__ = (
         CheckConstraint(f"status IN ({_TRANSFER_STATUS_VALUES})", name="status"),
+        CheckConstraint(f"kind IN ({_TRANSFER_KIND_VALUES})", name="kind"),
+        # Una devolución (RN-25) va siempre al dueño, y sin pedirle su aprobación.
+        CheckConstraint(
+            "kind <> 'return' OR (requester_id = owner_id AND NOT needs_owner_approval)",
+            name="return_to_owner",
+        ),
         # Índice único parcial: como mucho un pedido en curso por objeto (RN-19a). Es el
         # respaldo del lock sobre el objeto (ver ADR 0006): la base lo garantiza igual.
         Index(
@@ -155,6 +164,7 @@ class TransferRecord(Base):
     owner_approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     closed_by: Mapped[UUID | None] = mapped_column(ForeignKey("users.id"))
+    kind: Mapped[str] = mapped_column(String(20), server_default=TransferKind.REQUEST.value)
 
 
 class CustodyEventRecord(Base):

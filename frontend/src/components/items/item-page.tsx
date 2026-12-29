@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { ApiError, HTTP_NOT_FOUND, UNEXPECTED_ERROR_MESSAGE } from '@/api/errors';
 import { Badge } from '@/components/ui/badge';
+import { RequestItemButton } from '@/components/transfers/request-item-button';
 import { Button } from '@/components/ui/button';
 import { useSession } from '@/lib/auth/use-session';
 import { holderText, STATE_LABELS } from '@/lib/items/item';
@@ -76,6 +77,7 @@ export function ItemPage({ itemId }: { itemId: string }) {
           </p>
         </div>
       </header>
+      {!isOwner && <RequestItemButton item={item} userId={me?.id} />}
       {isOwner && (
         <section className="flex max-w-md flex-col gap-4">
           <ItemGroupSelect

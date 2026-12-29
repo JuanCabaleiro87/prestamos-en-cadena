@@ -35,5 +35,5 @@
 
 ## 6. Cierre
 
-- [ ] 6.1 Probar a mano con tres usuarios y los dos servidores: prestar un objeto, pasarlo a un tercero, reclamarlo con un pedido en curso (el pedido se cancela), intentar pedirlo reclamado, devolverlo, cancelar la devolución, devolverlo de nuevo, confirmarlo y eliminarlo. Borrar los datos de prueba al terminar.
-- [ ] 6.2 Actualizar el ADR 0006 (orden de locks de reclamar y devolver) y `CLAUDE.md` (devolución como `Transfer` de tipo `RETURN`, `reclaimed_at`, `Item.actions_for`). Correr `openspec validate devolucion-y-reclamo --strict` y `just check`.
+- [x] 6.1 Probar a mano con tres usuarios y los dos servidores: prestar un objeto, pasarlo a un tercero, reclamarlo con un pedido en curso (el pedido se cancela), intentar pedirlo reclamado, devolverlo, cancelar la devolución, devolverlo de nuevo, confirmarlo y eliminarlo. Borrar los datos de prueba al terminar.
+- [x] 6.2 Actualizar el ADR 0006 (orden de locks de reclamar y devolver) y `CLAUDE.md` (devolución como `Transfer` de tipo `RETURN`, `reclaimed_at`, `Item.actions_for`). Correr `openspec validate devolucion-y-reclamo --strict` y `just check`.

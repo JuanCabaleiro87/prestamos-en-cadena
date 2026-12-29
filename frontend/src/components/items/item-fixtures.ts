@@ -25,6 +25,7 @@ export function anItem(overrides: Partial<ItemResponse> = {}): ItemResponse {
     requires_approval: true,
     state: 'available',
     owner: LUCIA,
+    holder: LUCIA,
     group: WORKSHOP,
     created_at: '2026-12-28T10:00:00Z',
     ...overrides,

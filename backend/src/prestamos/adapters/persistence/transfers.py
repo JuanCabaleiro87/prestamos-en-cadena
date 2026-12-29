@@ -57,6 +57,16 @@ class SqlAlchemyTransferRepository:
         )
         return _to_domain(record) if record else None
 
+    async def get_active_for_item_for_update(self, item_id: UUID) -> Transfer | None:
+        record = await self._session.scalar(
+            select(TransferRecord)
+            .where(TransferRecord.item_id == item_id, TransferRecord.status.in_(_ACTIVE))
+            # Como mucho hay uno (índice único parcial), y se bloquea después del objeto.
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return _to_domain(record) if record else None
+
     async def get_view(self, transfer_id: UUID) -> TransferView | None:
         views = await self._views(TransferRecord.id == transfer_id)
         return views[0] if views else None

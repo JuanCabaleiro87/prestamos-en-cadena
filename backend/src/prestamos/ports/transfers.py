@@ -32,6 +32,13 @@ class TransferRepository(Protocol):
         """
         ...
 
+    async def get_active_for_item_for_update(self, item_id: UUID) -> Transfer | None:
+        """El traspaso en curso del objeto, si hay, bloqueado hasta el final de la transacción.
+
+        Como `get_for_update`, se llama después de bloquear el objeto (ver ADR 0006).
+        """
+        ...
+
     async def get_view(self, transfer_id: UUID) -> TransferView | None: ...
 
     async def list_active_for(self, user_id: UUID) -> list[TransferView]:

@@ -63,6 +63,13 @@ class InMemoryDatabase:
         events = [event for event in self.custody if event.item_id == item.id]
         return events[-1].to_user_id if events else item.owner_id
 
+    def is_returning(self, item: Item) -> bool:
+        """Como en la base: si el traspaso en curso del objeto es una devolución."""
+        return any(
+            transfer.item_id == item.id and transfer.status.is_active and transfer.is_return
+            for transfer in self.transfers.values()
+        )
+
     def is_member(self, group_id: UUID, user_id: UUID) -> bool:
         return (group_id, user_id) in self.memberships
 
@@ -253,11 +260,14 @@ class InMemoryItemRepository:
                 self.db.items[item.id] = replace(item, group_id=None)
 
     def _live(self, item_id: UUID) -> Item | None:
-        """El objeto si no está eliminado, con quién lo tiene según la cadena."""
+        """El objeto si no está eliminado, con quién lo tiene según la cadena y si está
+        volviendo a su dueño, según sus traspasos."""
         item = self.db.items.get(item_id)
         if item is None or item_id in self.db.deleted_items:
             return None
-        return replace(item, holder_id=self.db.holder_of(item))
+        return replace(
+            item, holder_id=self.db.holder_of(item), returning=self.db.is_returning(item)
+        )
 
     def _sorted_views(self, matches: Callable[[Item], bool]) -> list[ItemView]:
         live = (self._live(item_id) for item_id in self.db.items)
@@ -292,6 +302,13 @@ class InMemoryTransferRepository:
     async def get_for_update(self, transfer_id: UUID) -> Transfer | None:
         self.db.locks.append(("transfer", transfer_id))
         return self.db.transfers.get(transfer_id)
+
+    async def get_active_for_item_for_update(self, item_id: UUID) -> Transfer | None:
+        self.db.locks.append(("active_transfer", item_id))
+        return next(
+            (t for t in self.db.transfers.values() if t.item_id == item_id and t.status.is_active),
+            None,
+        )
 
     async def get_view(self, transfer_id: UUID) -> TransferView | None:
         transfer = self.db.transfers.get(transfer_id)

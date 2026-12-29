@@ -10,7 +10,7 @@
 
 ## 2. Puertos y casos de uso
 
-- [ ] 2.1 Sumar `get_active_for_item_for_update` a `TransferRepository` y `returning` a lo que devuelve `ItemRepository`. Actualizar los fakes de `tests/fakes.py` (registrar el lock en `db.locks`, derivar `returning` de los traspasos en memoria) y verificar con pyright que cumplen sus puertos.
+- [x] 2.1 Sumar `get_active_for_item_for_update` a `TransferRepository` y `returning` a lo que devuelve `ItemRepository`. Actualizar los fakes de `tests/fakes.py` (registrar el lock en `db.locks`, derivar `returning` de los traspasos en memoria) y verificar con pyright que cumplen sus puertos.
 - [ ] 2.2 TDD: tests de `reclaim_item` (bloquea el objeto y después el traspaso en curso; cancela el pedido; marca el objeto) en rojo, y el caso de uso en `application/transfers.py` en verde.
 - [ ] 2.3 TDD: tests de `return_item` (mismo orden de locks; cancela el pedido y crea la devolución) y de `confirm_transfer` sobre una devolución (evento al dueño, objeto disponible y sin reclamo) en rojo, y el caso de uso en verde.
 

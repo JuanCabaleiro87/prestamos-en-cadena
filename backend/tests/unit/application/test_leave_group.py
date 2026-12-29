@@ -135,3 +135,15 @@ async def test_items_stay_in_the_group_if_the_member_cannot_leave(
         await leave_group(workshop, lucia, ports=ports)
 
     assert await fakes.items.get(saw.id) == saw
+
+
+async def test_leaving_locks_the_membership_and_then_the_items(
+    workshop: Group, lucia: User, fakes: Fakes, ports: MembershipPorts
+) -> None:
+    """Antes de verificar RN-08, para que un pedido simultáneo no se cuele (ADR 0006)."""
+    await leave_group(workshop, lucia, ports=ports)
+
+    assert fakes.items.db.locks == [
+        ("membership_for_update", lucia.id),
+        ("owned_items", lucia.id),
+    ]

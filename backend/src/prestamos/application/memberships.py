@@ -151,8 +151,6 @@ async def _get_own_invitation(
 async def remove_member(group: Group, user_id: UUID, *, ports: MembershipPorts) -> None:
     """Quita a `user_id` de un grupo que el usuario administra (RN-05, RN-08, RN-08a)."""
     ensure_can_leave(group, user_id)
-    if await ports.groups.get_membership(group.id, user_id) is None:
-        raise MemberNotFoundError
     await _remove_if_nothing_in_play(group, user_id, ports=ports)
 
 
@@ -165,6 +163,15 @@ async def leave_group(group: Group, user: User, *, ports: MembershipPorts) -> No
 async def _remove_if_nothing_in_play(
     group: Group, user_id: UUID, *, ports: MembershipPorts
 ) -> None:
+    """Quita al miembro si no tiene nada en juego, con sus objetos del grupo sin grupo.
+
+    Antes de verificar RN-08 bloquea su membresía y sus objetos del grupo: un pedido que
+    llega a la vez espera, o encuentra al miembro ya afuera (ver ADR 0006). Sin esos
+    bloqueos, el pedido se colaría entre la verificación y el borrado.
+    """
+    if await ports.groups.get_membership_for_update(group.id, user_id) is None:
+        raise MemberNotFoundError
+    await ports.items.lock_owned_in_group(group.id, user_id)
     ensure_nothing_in_play(
         has_items_in_play=await ports.items_in_play.has_items_in_play(group.id, user_id)
     )

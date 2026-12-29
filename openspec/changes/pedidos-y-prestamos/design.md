@@ -100,7 +100,7 @@ El lock del objeto no alcanza para RN-08: salir del grupo no toca ningún objeto
 
 Si gana el pedido, la salida ve el traspaso y recibe 409. Si gana la salida, el pedido encuentra el objeto sin grupo, o a quien pide fuera del grupo, y recibe 404. No hay ciclo de esperas: la salida bloquea la membresía de quien sale y sus propios objetos; el pedido, un objeto ajeno y la membresía de quien pide.
 
-Estos locks quedan dentro de los repositorios (`get_for_update`, `lock_owned_in_group`, `get_membership(..., for_share=True)`), y los casos de uso solo deciden el orden. Va al ADR 0006 ("Concurrencia con bloqueos de fila en Postgres"), junto con la decisión 4.
+Estos locks quedan dentro de los repositorios (`get_for_update`, `lock_owned_in_group`, `get_membership_for_update` y `get_membership_for_share`), y los casos de uso solo deciden el orden. Va al ADR 0006 ("Concurrencia con bloqueos de fila en Postgres"), junto con la decisión 4.
 
 ### 6. RN-08 con datos reales
 

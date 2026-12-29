@@ -44,5 +44,5 @@
 
 ## 6. Cierre
 
-- [ ] 6.1 Probar a mano el flujo con tres usuarios y los dos servidores: pedir un objeto, aprobarlo, confirmar la entrega, pasarlo en cadena a un tercero con `consultar` (las dos aprobaciones en orden inverso), cancelar un traspaso aprobado, rechazar uno, intentar salir del grupo con un pedido en curso y eliminar un objeto que ya se prestó. Borrar las cuentas de prueba al terminar.
-- [ ] 6.2 Escribir el ADR 0006 (concurrencia con bloqueos de fila en Postgres), actualizar `CLAUDE.md` (pedidos, cadena de custodia, borrado lógico, locks, RN-08 real, `InvolvedTransfer`) y agregar al issue del cambio 5 los recordatorios para la devolución (`hand_over` al dueño deja el objeto disponible) y el reclamo. Correr `openspec validate pedidos-y-prestamos --strict` y `just check`.
+- [x] 6.1 Probar a mano el flujo con tres usuarios y los dos servidores: pedir un objeto, aprobarlo, confirmar la entrega, pasarlo en cadena a un tercero con `consultar` (las dos aprobaciones en orden inverso), cancelar un traspaso aprobado, rechazar uno, intentar salir del grupo con un pedido en curso y eliminar un objeto que ya se prestó. Borrar las cuentas de prueba al terminar.
+- [x] 6.2 Escribir el ADR 0006 (concurrencia con bloqueos de fila en Postgres), actualizar `CLAUDE.md` (pedidos, cadena de custodia, borrado lógico, locks, RN-08 real, `InvolvedTransfer`) y agregar al issue del cambio 5 los recordatorios para la devolución (`hand_over` al dueño deja el objeto disponible) y el reclamo. Correr `openspec validate pedidos-y-prestamos --strict` y `just check`.

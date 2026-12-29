@@ -8,8 +8,8 @@ ordenan de a una, y siempre en el mismo orden, sin deadlocks (ver ADR 0006).
 from dataclasses import dataclass
 from uuid import UUID, uuid7
 
-from prestamos.domain.items import ItemNotFoundError
-from prestamos.domain.transfers import Transfer, request_transfer
+from prestamos.domain.items import Item, ItemNotFoundError
+from prestamos.domain.transfers import Transfer, TransferNotFoundError, request_transfer
 from prestamos.domain.users import User
 from prestamos.ports.clock import Clock
 from prestamos.ports.custody import CustodyRepository
@@ -50,3 +50,37 @@ async def request_item(item_id: UUID, requester: User, *, ports: TransferPorts) 
     await ports.transfers.add(transfer)
     await ports.items.update(in_transfer)
     return transfer
+
+
+async def approve_transfer(transfer: Transfer, user: User, *, ports: TransferPorts) -> Transfer:
+    """Quien tiene el objeto, o el dueño cuando hace falta, aprueba el pedido (RN-20a).
+
+    `transfer` llega ya autorizado (ver `get_involved_transfer`), pero la aprobación se
+    aplica sobre el pedido releído con el lock: puede haber cambiado mientras tanto.
+    """
+    _, current = await _lock(transfer, ports)
+    approved = current.approve(user.id, ports.clock.now())
+    await ports.transfers.update(approved)
+    return approved
+
+
+async def reject_transfer(transfer: Transfer, user: User, *, ports: TransferPorts) -> Transfer:
+    """El pedido se cae y el objeto queda como estaba, con quien lo tenía (RN-20)."""
+    item, current = await _lock(transfer, ports)
+    rejected = current.reject(user.id, ports.clock.now())
+    await ports.transfers.update(rejected)
+    await ports.items.update(item.end_transfer())
+    return rejected
+
+
+async def _lock(transfer: Transfer, ports: TransferPorts) -> tuple[Item, Transfer]:
+    """Bloquea el objeto y después el pedido, siempre en ese orden (ver ADR 0006).
+
+    Devuelve los dos releídos. Mientras dura el traspaso el objeto no se puede eliminar
+    (RN-11), así que encontrarlo es lo esperable.
+    """
+    item = await ports.items.get_for_update(transfer.item_id)
+    current = await ports.transfers.get_for_update(transfer.id)
+    if item is None or current is None:
+        raise TransferNotFoundError
+    return item, current

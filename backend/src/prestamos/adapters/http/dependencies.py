@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from prestamos.adapters.clock import SystemClock
 from prestamos.adapters.http.session_cookie import SESSION_COOKIE
+from prestamos.adapters.persistence.custody import SqlAlchemyCustodyRepository
 from prestamos.adapters.persistence.groups import SqlAlchemyGroupRepository
 from prestamos.adapters.persistence.invitations import SqlAlchemyInvitationRepository
 from prestamos.adapters.persistence.items import (
@@ -24,21 +25,26 @@ from prestamos.adapters.persistence.items import (
     SqlAlchemyItemRepository,
 )
 from prestamos.adapters.persistence.items_in_play import SqlAlchemyItemsInPlay
+from prestamos.adapters.persistence.transfers import SqlAlchemyTransferRepository
 from prestamos.adapters.persistence.users import SqlAlchemyUserRepository
 from prestamos.adapters.security.tokens import JwtSessionTokens
 from prestamos.application.auth import get_current_user
 from prestamos.application.groups import get_admin_group, get_member_group
 from prestamos.application.items import ItemPorts, get_owned_item, get_visible_item
 from prestamos.application.memberships import MembershipPorts
+from prestamos.application.transfers import TransferPorts, get_involved_transfer
 from prestamos.config import Settings
 from prestamos.domain.groups import Group
 from prestamos.domain.items import Item
+from prestamos.domain.transfers import Transfer
 from prestamos.domain.users import User
 from prestamos.ports.clock import Clock
+from prestamos.ports.custody import CustodyRepository
 from prestamos.ports.groups import GroupRepository, ItemsInPlay
 from prestamos.ports.invitations import InvitationRepository
 from prestamos.ports.items import CategoryRepository, ItemRepository
 from prestamos.ports.security import PasswordHasher, SessionTokens
+from prestamos.ports.transfers import TransferRepository
 from prestamos.ports.users import UserRepository
 
 
@@ -179,6 +185,29 @@ def get_item_ports(
 ItemsPorts = Annotated[ItemPorts, Depends(get_item_ports)]
 
 
+def get_transfer_repository(session: DbSession) -> TransferRepository:
+    return SqlAlchemyTransferRepository(session)
+
+
+def get_custody_repository(session: DbSession) -> CustodyRepository:
+    return SqlAlchemyCustodyRepository(session)
+
+
+Transfers = Annotated[TransferRepository, Depends(get_transfer_repository)]
+Custody = Annotated[CustodyRepository, Depends(get_custody_repository)]
+
+
+def get_transfer_ports(
+    items: Items, transfers: Transfers, custody: Custody, groups: Groups, clock: AppClock
+) -> TransferPorts:
+    return TransferPorts(
+        items=items, transfers=transfers, custody=custody, groups=groups, clock=clock
+    )
+
+
+TransfersPorts = Annotated[TransferPorts, Depends(get_transfer_ports)]
+
+
 # PLR0913: cada parámetro es una dependencia que inyecta FastAPI; agruparlos escondería
 # qué adaptadores se usan. Van como keyword-only, que FastAPI acepta igual.
 def get_membership_ports(  # noqa: PLR0913
@@ -238,3 +267,16 @@ async def owned_item(item_id: UUID, user: CurrentUser, items: Items, groups: Gro
 
 VisibleItem = Annotated[Item, Depends(visible_item)]
 OwnedItem = Annotated[Item, Depends(owned_item)]
+
+
+async def involved_transfer(transfer_id: UUID, user: CurrentUser, transfers: Transfers) -> Transfer:
+    """El pedido de la ruta (`/transfers/{transfer_id}`), si el usuario participa de él.
+
+    Participan quien lo pidió, quien tiene el objeto y su dueño. Para los demás, incluido
+    el administrador del grupo, responde 404 (ver ADR 0005). Qué acción puede hacer cada
+    participante lo decide el dominio (403).
+    """
+    return await get_involved_transfer(transfer_id, user, transfers=transfers)
+
+
+InvolvedTransfer = Annotated[Transfer, Depends(involved_transfer)]

@@ -28,13 +28,25 @@ from prestamos.domain.invitations import (
     SearchTextTooShortError,
 )
 from prestamos.domain.items import (
+    AlreadyHoldingItemError,
     InvalidImageUrlError,
     InvalidItemDescriptionError,
     InvalidItemNameError,
+    ItemAlreadyRequestedError,
     ItemNotFoundError,
+    ItemNotInTransferError,
     ItemNotWithOwnerError,
     NotItemOwnerError,
+    OwnItemRequestError,
     UnknownCategoryError,
+)
+from prestamos.domain.transfers import (
+    NotTransferParticipantActionError,
+    TransferAlreadyAnsweredError,
+    TransferClosedError,
+    TransferNotApprovedError,
+    TransferNotFoundError,
+    TransferNotPendingError,
 )
 from prestamos.domain.users import (
     InvalidCredentialsError,
@@ -106,6 +118,17 @@ STATUS_BY_ERROR: dict[type[DomainError], int] = {
     ItemNotFoundError: status.HTTP_404_NOT_FOUND,
     NotItemOwnerError: status.HTTP_403_FORBIDDEN,
     ItemNotWithOwnerError: status.HTTP_409_CONFLICT,
+    # Pedidos
+    OwnItemRequestError: status.HTTP_409_CONFLICT,
+    AlreadyHoldingItemError: status.HTTP_409_CONFLICT,
+    ItemAlreadyRequestedError: status.HTTP_409_CONFLICT,
+    ItemNotInTransferError: status.HTTP_409_CONFLICT,
+    TransferNotFoundError: status.HTTP_404_NOT_FOUND,
+    NotTransferParticipantActionError: status.HTTP_403_FORBIDDEN,
+    TransferAlreadyAnsweredError: status.HTTP_409_CONFLICT,
+    TransferNotPendingError: status.HTTP_409_CONFLICT,
+    TransferNotApprovedError: status.HTTP_409_CONFLICT,
+    TransferClosedError: status.HTTP_409_CONFLICT,
 }
 
 # Un error de dominio sin fila en la tabla es una regla de negocio que rechaza el pedido.

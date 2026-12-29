@@ -15,7 +15,7 @@
 - [x] 2.3 TDD: tests de `approve_transfer` y `reject_transfer` (el objeto vuelve a su estado anterior al rechazar) en rojo, y los casos de uso en verde.
 - [x] 2.4 TDD: tests de `confirm_transfer` (evento de custodia de quien lo tenía a quien lo pidió con la hora del reloj, objeto prestado a nombre de quien lo recibió) y de `cancel_transfer` (en pendiente y en aprobado, el objeto vuelve a como estaba, sin evento) en rojo, y los casos de uso en verde.
 - [x] 2.5 TDD: tests de `list_my_transfers` (los tres roles, solo en curso, del más nuevo al más viejo) y de `get_involved_transfer` (404 para quien no participa, también el administrador del grupo) en rojo, y los casos de uso en verde.
-- [ ] 2.6 TDD: tests de `delete_item` con borrado lógico (no aparece en los listados y `get` no lo encuentra) y de que `delete_item` y `set_item_group` releen el objeto con lock, en rojo, y el cambio en verde.
+- [x] 2.6 TDD: tests de `delete_item` con borrado lógico (no aparece en los listados y `get` no lo encuentra) y de que `delete_item` y `set_item_group` releen el objeto con lock, en rojo, y el cambio en verde.
 
 ## 3. Persistencia
 

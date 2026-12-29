@@ -124,17 +124,21 @@ async def set_item_group(item: Item, group_id: UUID | None, *, ports: ItemPorts)
 
     Solo si lo tiene su dueño (RN-11), y solo en un grupo del que el dueño es miembro.
     """
-    ensure_with_owner(item)
+    current = await _locked(item, ports.items)
+    ensure_with_owner(current)
     if group_id is not None:
-        await _ensure_member(group_id, item.owner_id, ports.groups)
-    moved = replace(item, group_id=group_id)
+        await _ensure_member(group_id, current.owner_id, ports.groups)
+    moved = replace(current, group_id=group_id)
     await ports.items.update(moved)
     return moved
 
 
 async def delete_item(item: Item, *, ports: ItemPorts) -> None:
-    """Elimina el objeto, solo si lo tiene su dueño (RN-11)."""
-    ensure_with_owner(item)
+    """Elimina el objeto, solo si lo tiene su dueño (RN-11).
+
+    Es un borrado lógico: el objeto deja de existir, pero su cadena de custodia queda.
+    """
+    ensure_with_owner(await _locked(item, ports.items))
     await ports.items.delete(item.id, ports.clock.now())
 
 
@@ -186,6 +190,17 @@ async def list_group_items(group: Group, *, items: ItemRepository) -> list[ItemV
     Recibe el grupo ya autorizado: quien lo pide es miembro (ver `get_member_group`).
     """
     return await items.list_for_group(group.id)
+
+
+async def _locked(item: Item, items: ItemRepository) -> Item:
+    """El objeto releído con su lock: si se pidió mientras tanto, ya no está disponible.
+
+    Así mover o eliminar y pedir a la vez se ordenan (ver ADR 0006).
+    """
+    current = await items.get_for_update(item.id)
+    if current is None:
+        raise ItemNotFoundError
+    return current
 
 
 async def _can_see(item: Item, user: User, groups: GroupRepository) -> bool:

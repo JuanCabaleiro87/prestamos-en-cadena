@@ -65,6 +65,59 @@ describe('ItemPage', () => {
     expect(screen.getByText('Prestado')).toBeInTheDocument();
   });
 
+  it('un miembro pide prestado un objeto disponible', async () => {
+    let current = anItem();
+    server.use(
+      http.get('/api/auth/me', () => HttpResponse.json(MATI)),
+      http.get(ITEM_URL, () => HttpResponse.json(current)),
+      http.post(`${ITEM_URL}/transfers`, () => {
+        current = anItem({ state: 'in_transfer' });
+        return HttpResponse.json({}, { status: 201 });
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<ItemPage itemId={ITEM_ID} />);
+
+    await user.click(await screen.findByRole('button', { name: 'Pedir prestado' }));
+
+    expect(await screen.findByText('En traspaso')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Pedir prestado' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ver mis pedidos' })).toHaveAttribute(
+      'href',
+      '/pedidos',
+    );
+  });
+
+  it('si otro lo pidió antes, muestra el aviso', async () => {
+    scenario(MATI);
+    server.use(
+      http.post(`${ITEM_URL}/transfers`, () =>
+        HttpResponse.json(
+          { detail: 'Llegaste tarde: alguien ya pidió ese objeto.' },
+          { status: 409 },
+        ),
+      ),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<ItemPage itemId={ITEM_ID} />);
+
+    await user.click(await screen.findByRole('button', { name: 'Pedir prestado' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Llegaste tarde/);
+  });
+
+  it.each([
+    ['el dueño', LUCIA, anItem()],
+    ['quien ya lo tiene', MATI, anItem({ state: 'lent', holder: MATI })],
+    ['nadie si está en traspaso', MATI, anItem({ state: 'in_transfer' })],
+  ])('no ofrece pedirlo a %s', async (_who, me, item) => {
+    scenario(me, item);
+    renderWithProviders(<ItemPage itemId={ITEM_ID} />);
+
+    await screen.findByRole('heading', { name: 'Taladro' });
+    expect(screen.queryByRole('button', { name: 'Pedir prestado' })).not.toBeInTheDocument();
+  });
+
   it('el dueño cambia el objeto de grupo', async () => {
     scenario(LUCIA);
     let body: unknown;

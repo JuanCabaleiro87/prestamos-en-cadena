@@ -22,7 +22,7 @@
 - [x] 3.1 Modelos `TransferRecord` y `CustodyEventRecord`, `deleted_at` en `ItemRecord`, y la migración con el `CHECK` de estados, el índice único parcial de pedidos activos, el índice de eventos y el trigger que impide editar o borrar eventos. Verificar con `alembic upgrade head` / `downgrade -1` / `upgrade head` contra la base de desarrollo.
 - [x] 3.2 TDD: tests de integración del trigger (un `UPDATE` y un `DELETE` directos sobre un evento fallan) y del índice único parcial (un segundo pedido activo para el mismo objeto falla) en rojo, y la migración en verde.
 - [x] 3.3 TDD: tests de integración de `SqlAlchemyItemRepository` (quién lo tiene sale del último evento, o es el dueño sin eventos; `holder_username` en las vistas; los eliminados no aparecen en `get`, `get_for_update` ni en los listados) en rojo, y la subconsulta del tenedor y el filtro en verde.
-- [ ] 3.4 TDD: tests de integración de `SqlAlchemyTransferRepository` y `SqlAlchemyCustodyRepository` (crear, obtener, actualizar, listar los activos del usuario con los nombres) en rojo, y los adaptadores en verde.
+- [x] 3.4 TDD: tests de integración de `SqlAlchemyTransferRepository` y `SqlAlchemyCustodyRepository` (crear, obtener, actualizar, listar los activos del usuario con los nombres) en rojo, y los adaptadores en verde.
 - [ ] 3.5 TDD: tests de integración de `SqlAlchemyItemsInPlay` (objeto ajeno en su poder, objeto propio prestado, objeto propio en traspaso, pedido propio en curso, pedido cancelado que no cuenta, objetos de otro grupo que no cuentan) en rojo; el adaptador en verde, cablearlo en `dependencies.py` y borrar `NoItemsYet`.
 
 ## 4. API

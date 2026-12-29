@@ -29,7 +29,7 @@
 
 - [x] 4.1 TDD: tests de integración de `POST /api/items/{id}/transfers` (201, en cadena, los 409 de S-09 y RN-18, 404 para quien no es miembro) en rojo; `TransferPorts` en `dependencies.py`, los errores nuevos en `STATUS_BY_ERROR`, `adapters/http/transfers.py` y el endpoint en verde.
 - [x] 4.2 TDD: tests de `GET /api/transfers`, `GET /api/transfers/{id}` y la dependencia `InvolvedTransfer` (404 para quien no participa y para el administrador del grupo, `actions` según quién pregunta) en rojo, y los endpoints en verde.
-- [ ] 4.3 TDD: tests de `approve`, `reject`, `cancel` y `confirm` por HTTP (el flujo completo de un préstamo y de un traspaso en cadena con `consultar`; los 403 y 409 de cada acción) en rojo, y los endpoints en verde.
+- [x] 4.3 TDD: tests de `approve`, `reject`, `cancel` y `confirm` por HTTP (el flujo completo de un préstamo y de un traspaso en cadena con `consultar`; los 403 y 409 de cada acción) en rojo, y los endpoints en verde.
 - [ ] 4.4 TDD: tests de `holder` en `ItemResponse` (detalle, "Mis objetos" y el listado del grupo tras un préstamo) y del borrado lógico por HTTP (204, 404 después, los eventos siguen en la base) en rojo, y el cambio en verde.
 - [ ] 4.5 TDD: tests de integración de RN-08 por HTTP al salir y al ser quitado (objeto ajeno, objeto propio prestado, pedido en curso como quien pide y como dueño) en rojo, y el cambio en verde si hace falta.
 - [ ] 4.6 TDD: tests de concurrencia con `asyncio.gather` (dos pedidos al mismo tiempo: un 201 y un 409; cancelar y confirmar al mismo tiempo; pedir y eliminar; pedir y salir del grupo, con los resultados válidos en los dos órdenes) en rojo, y los locks de las decisiones 4 y 5 del diseño en verde.

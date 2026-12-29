@@ -17,7 +17,15 @@ from prestamos.adapters.http.dependencies import (
     TransfersPorts,
 )
 from prestamos.adapters.http.errors import error_responses
-from prestamos.application.transfers import list_my_transfers, request_item, view_transfer
+from prestamos.application.transfers import (
+    approve_transfer,
+    cancel_transfer,
+    confirm_transfer,
+    list_my_transfers,
+    reject_transfer,
+    request_item,
+    view_transfer,
+)
 from prestamos.domain.transfers import TransferAction, TransferStatus
 from prestamos.domain.users import User
 from prestamos.ports.transfers import TransferView
@@ -27,6 +35,11 @@ router = APIRouter(prefix="/transfers", tags=["pedidos"])
 
 ITEM_NOT_FOUND = {status.HTTP_404_NOT_FOUND: "El objeto no existe, o no sos miembro de su grupo."}
 TRANSFER_NOT_FOUND = {status.HTTP_404_NOT_FOUND: "El pedido no existe, o no participás de él."}
+NOT_YOURS = {
+    **TRANSFER_NOT_FOUND,
+    status.HTTP_403_FORBIDDEN: "Participás del pedido, pero esa acción no te corresponde.",
+}
+NOT_NOW = {status.HTTP_409_CONFLICT: "El pedido no está en el momento de esa acción."}
 NOT_REQUESTABLE = {
     status.HTTP_409_CONFLICT: "El objeto es tuyo, ya lo tenés o ya tiene un pedido en curso."
 }
@@ -107,3 +120,53 @@ async def get(
 ) -> TransferResponse:
     """Lo ven quien lo pidió, quien tiene el objeto y su dueño."""
     return TransferResponse.from_view(await view_transfer(transfer, transfers=transfers), user)
+
+
+ACTION_ERRORS = error_responses({**NOT_YOURS, **NOT_NOW})
+
+
+@router.post("/{transfer_id}/approve", summary="Aprobar un pedido", responses=ACTION_ERRORS)
+async def approve(
+    transfer: InvolvedTransfer, user: CurrentUser, ports: TransfersPorts
+) -> TransferResponse:
+    """Quien tiene el objeto, y el dueño cuando hace falta (RN-20). Con todas las
+    aprobaciones, el pedido queda esperando la entrega."""
+    approved = await approve_transfer(transfer, user, ports=ports)
+    return TransferResponse.from_view(
+        await view_transfer(approved, transfers=ports.transfers), user
+    )
+
+
+@router.post("/{transfer_id}/reject", summary="Rechazar un pedido", responses=ACTION_ERRORS)
+async def reject(
+    transfer: InvolvedTransfer, user: CurrentUser, ports: TransfersPorts
+) -> TransferResponse:
+    """Quien todavía no aprobó. El objeto queda como estaba, con quien lo tenía."""
+    rejected = await reject_transfer(transfer, user, ports=ports)
+    return TransferResponse.from_view(
+        await view_transfer(rejected, transfers=ports.transfers), user
+    )
+
+
+@router.post(
+    "/{transfer_id}/confirm", summary="Confirmar que recibí el objeto", responses=ACTION_ERRORS
+)
+async def confirm(
+    transfer: InvolvedTransfer, user: CurrentUser, ports: TransfersPorts
+) -> TransferResponse:
+    """Quien lo pidió, con el pedido aprobado. Recién ahí cambia de mano (RN-22)."""
+    completed = await confirm_transfer(transfer, user, ports=ports)
+    return TransferResponse.from_view(
+        await view_transfer(completed, transfers=ports.transfers), user
+    )
+
+
+@router.post("/{transfer_id}/cancel", summary="Cancelar un traspaso", responses=ACTION_ERRORS)
+async def cancel(
+    transfer: InvolvedTransfer, user: CurrentUser, ports: TransfersPorts
+) -> TransferResponse:
+    """Cualquiera de los tres, mientras siga en curso. El objeto vuelve a como estaba."""
+    cancelled = await cancel_transfer(transfer, user, ports=ports)
+    return TransferResponse.from_view(
+        await view_transfer(cancelled, transfers=ports.transfers), user
+    )

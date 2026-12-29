@@ -8,6 +8,7 @@ ordenan de a una, y siempre en el mismo orden, sin deadlocks (ver ADR 0006).
 from dataclasses import dataclass
 from uuid import UUID, uuid7
 
+from prestamos.domain.custody import CustodyEvent
 from prestamos.domain.items import Item, ItemNotFoundError
 from prestamos.domain.transfers import Transfer, TransferNotFoundError, request_transfer
 from prestamos.domain.users import User
@@ -71,6 +72,41 @@ async def reject_transfer(transfer: Transfer, user: User, *, ports: TransferPort
     await ports.transfers.update(rejected)
     await ports.items.update(item.end_transfer())
     return rejected
+
+
+async def cancel_transfer(transfer: Transfer, user: User, *, ports: TransferPorts) -> Transfer:
+    """El dueño, quien tiene el objeto o quien lo pidió cancelan el traspaso (RN-23a).
+
+    El objeto vuelve a su estado anterior, con quien lo tenía, y la cadena no cambia.
+    """
+    item, current = await _lock(transfer, ports)
+    cancelled = current.cancel(user.id, ports.clock.now())
+    await ports.transfers.update(cancelled)
+    await ports.items.update(item.end_transfer())
+    return cancelled
+
+
+async def confirm_transfer(transfer: Transfer, user: User, *, ports: TransferPorts) -> Transfer:
+    """Quien pidió el objeto confirma que lo recibió: recién ahí cambia de mano (RN-22).
+
+    El cambio queda en la cadena de custodia, de la que se deduce quién lo tiene ahora.
+    """
+    item, current = await _lock(transfer, ports)
+    now = ports.clock.now()
+    completed = current.confirm(user.id, now)
+    await ports.transfers.update(completed)
+    await ports.custody.add(
+        CustodyEvent(
+            id=uuid7(),
+            item_id=item.id,
+            transfer_id=completed.id,
+            from_user_id=completed.holder_id,
+            to_user_id=completed.requester_id,
+            occurred_at=now,
+        )
+    )
+    await ports.items.update(item.hand_over(completed.requester_id))
+    return completed
 
 
 async def _lock(transfer: Transfer, ports: TransferPorts) -> tuple[Item, Transfer]:

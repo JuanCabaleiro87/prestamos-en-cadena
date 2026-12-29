@@ -10,6 +10,7 @@ from prestamos.domain.items import Item, ItemAlreadyRequestedError, ItemState, O
 from prestamos.domain.transfers import (
     NotTransferParticipantActionError,
     Transfer,
+    TransferAction,
     TransferAlreadyAnsweredError,
     TransferClosedError,
     TransferNotApprovedError,
@@ -210,3 +211,49 @@ def test_forbidden_comes_before_conflict() -> None:
         closed.confirm(OWNER, LATER)
     with pytest.raises(TransferClosedError):
         closed.confirm(REQUESTER, LATER)
+
+
+APPROVE, REJECT, CONFIRM, CANCEL = (
+    TransferAction.APPROVE,
+    TransferAction.REJECT,
+    TransferAction.CONFIRM,
+    TransferAction.CANCEL,
+)
+
+
+def test_actions_of_a_pending_request_to_the_owner() -> None:
+    transfer = request()
+
+    assert transfer.actions_for(OWNER) == (APPROVE, REJECT, CANCEL)
+    assert transfer.actions_for(REQUESTER) == (CANCEL,)
+    assert transfer.actions_for(uuid4()) == ()
+
+
+def test_actions_of_a_chain_request_with_consultar() -> None:
+    halfway = request(lent_item()).approve(HOLDER, NOW)
+
+    assert halfway.actions_for(HOLDER) == (CANCEL,)
+    assert halfway.actions_for(OWNER) == (APPROVE, REJECT, CANCEL)
+
+
+def test_owner_without_pending_approval_can_only_cancel() -> None:
+    transfer = request(lent_item(requires_approval=False))
+
+    assert transfer.actions_for(OWNER) == (CANCEL,)
+    assert transfer.actions_for(HOLDER) == (APPROVE, REJECT, CANCEL)
+
+
+def test_actions_of_an_approved_transfer() -> None:
+    approved = request().approve(OWNER, NOW)
+
+    assert approved.actions_for(REQUESTER) == (CONFIRM, CANCEL)
+    assert approved.actions_for(OWNER) == (CANCEL,)
+
+
+@pytest.mark.parametrize(
+    "status", [TransferStatus.REJECTED, TransferStatus.CANCELLED, TransferStatus.COMPLETED]
+)
+def test_a_finished_transfer_has_no_actions(status: TransferStatus) -> None:
+    closed = replace(request(), status=status)
+
+    assert all(closed.actions_for(user) == () for user in (OWNER, REQUESTER))

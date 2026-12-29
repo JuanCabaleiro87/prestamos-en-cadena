@@ -40,7 +40,7 @@
 - [x] 5.1 TDD: tests de las etiquetas de estado y de quién lo tiene ("Lo tiene mati") en "Mis objetos", la página del objeto y la sección del grupo en rojo, y los componentes en verde.
 - [x] 5.2 TDD: tests del botón "Pedir prestado" en la página del objeto (aparece solo cuando se puede pedir; al pedir, el objeto se muestra en traspaso; un 409 muestra su mensaje) en rojo; `lib/transfers/` con las claves y la mutación, y el botón en verde.
 - [x] 5.3 TDD: tests de la página "Pedidos" (sin pedidos; un pedido recibido con aprobar, rechazar y cancelar; un pedido hecho con cancelar y, ya aprobado, confirmar; rechazar y cancelar piden confirmación; qué aprobaciones faltan) en rojo; `useMyTransfers`, las mutaciones, los componentes y `app/pedidos/page.tsx` en verde.
-- [ ] 5.4 TDD: tests del enlace "Pedidos" del encabezado con la cantidad de pedidos que esperan una respuesta o confirmación del usuario en rojo, y el enlace en verde.
+- [x] 5.4 TDD: tests del enlace "Pedidos" del encabezado con la cantidad de pedidos que esperan una respuesta o confirmación del usuario en rojo, y el enlace en verde.
 
 ## 6. Cierre
 

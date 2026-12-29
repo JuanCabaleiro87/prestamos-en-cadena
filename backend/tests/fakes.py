@@ -449,6 +449,23 @@ async def add_item(  # noqa: PLR0913 -- helper de tests: cada dato tiene su valo
     return item
 
 
+def lend_item(db: InMemoryDatabase, item: Item, holder: User) -> Item:
+    """Deja el objeto prestado a `holder`, con su evento en la cadena de custodia."""
+    db.custody.append(
+        CustodyEvent(
+            id=uuid7(),
+            item_id=item.id,
+            transfer_id=uuid7(),
+            from_user_id=db.holder_of(item),
+            to_user_id=holder.id,
+            occurred_at=NOW,
+        )
+    )
+    lent = replace(item, holder_id=holder.id, state=ItemState.LENT)
+    db.items[item.id] = lent
+    return lent
+
+
 @dataclass
 class Fakes:
     """Todos los fakes de un test de casos de uso, sobre la misma base en memoria."""

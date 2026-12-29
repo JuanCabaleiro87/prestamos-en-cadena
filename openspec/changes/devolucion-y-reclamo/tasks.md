@@ -17,7 +17,7 @@
 ## 3. Persistencia
 
 - [x] 3.1 `kind` en `TransferRecord` y `reclaimed_at` en `ItemRecord`, y la migración con el `server_default`, los dos `CHECK`. Verificar con `alembic upgrade head` / `downgrade -1` / `upgrade head` y `alembic check`.
-- [ ] 3.2 TDD: tests de integración del `CHECK` de devoluciones (una devolución a alguien que no es el dueño falla) y de los repositorios (`kind` y `reclaimed_at` se guardan y se leen; `returning` en `get`, `get_for_update` y las vistas; `get_active_for_item_for_update`) en rojo, y los adaptadores en verde.
+- [x] 3.2 TDD: tests de integración del `CHECK` de devoluciones (una devolución a alguien que no es el dueño falla) y de los repositorios (`kind` y `reclaimed_at` se guardan y se leen; `returning` en `get`, `get_for_update` y las vistas; `get_active_for_item_for_update`) en rojo, y los adaptadores en verde.
 
 ## 4. API
 

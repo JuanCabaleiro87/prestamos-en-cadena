@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from prestamos.adapters.persistence.models import ItemRecord, TransferRecord, UserRecord
-from prestamos.domain.transfers import Transfer, TransferStatus
+from prestamos.domain.transfers import Transfer, TransferKind, TransferStatus
 from prestamos.ports.transfers import TransferView
 
 _ACTIVE = [status.value for status in TransferStatus if status.is_active]
@@ -30,6 +30,9 @@ class SqlAlchemyTransferRepository:
                 needs_owner_approval=transfer.needs_owner_approval,
                 status=transfer.status,
                 created_at=transfer.created_at,
+                holder_approved_at=transfer.holder_approved_at,
+                owner_approved_at=transfer.owner_approved_at,
+                kind=transfer.kind,
             )
         )
         await self._session.flush()
@@ -122,4 +125,5 @@ def _to_domain(record: TransferRecord) -> Transfer:
         owner_approved_at=record.owner_approved_at,
         closed_at=record.closed_at,
         closed_by=record.closed_by,
+        kind=TransferKind(record.kind),
     )

@@ -3,7 +3,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, Select, func, select, update
+from sqlalchemy import ColumnElement, Select, and_, exists, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -12,9 +12,11 @@ from prestamos.adapters.persistence.models import (
     CustodyEventRecord,
     GroupRecord,
     ItemRecord,
+    TransferRecord,
     UserRecord,
 )
 from prestamos.domain.items import Category, Item, ItemState
+from prestamos.domain.transfers import TransferKind, TransferStatus
 from prestamos.ports.items import ItemView
 
 
@@ -54,6 +56,7 @@ class SqlAlchemyItemRepository:
         record.image_url = item.image_url
         record.requires_approval = item.requires_approval
         record.state = item.state
+        record.reclaimed_at = item.reclaimed_at
         await self._session.flush()
 
     async def delete(self, item_id: UUID, now: datetime) -> None:
@@ -116,13 +119,13 @@ class SqlAlchemyItemRepository:
         rows = await self._session.execute(_views_query().where(condition))
         return [
             ItemView(
-                item=_to_domain(record, holder_id),
+                item=_to_domain(record, holder_id, returning),
                 owner_username=owner_name,
                 holder_username=holder_name,
                 category_name=category,
                 group_name=group,
             )
-            for record, holder_id, owner_name, holder_name, category, group in rows
+            for record, holder_id, returning, owner_name, holder_name, category, group in rows
         ]
 
 
@@ -141,14 +144,28 @@ def holder_id_column() -> ColumnElement[UUID]:
     return func.coalesce(last_receiver, ItemRecord.owner_id)
 
 
-def _items_query() -> Select[ItemRecord, UUID]:
-    """Los objetos no eliminados, con quién los tiene."""
-    return select(ItemRecord, holder_id_column()).where(ItemRecord.deleted_at.is_(None))
+def returning_column() -> ColumnElement[bool]:
+    """Si el traspaso en curso del objeto es una devolución (RN-25). Usa el índice único
+    parcial de traspasos en curso por objeto."""
+    return exists().where(
+        and_(
+            TransferRecord.item_id == ItemRecord.id,
+            TransferRecord.status.in_([status for status in TransferStatus if status.is_active]),
+            TransferRecord.kind == TransferKind.RETURN,
+        )
+    )
 
 
-def _views_query() -> Select[ItemRecord, UUID, str, str, str, str]:
-    """Los objetos no eliminados con quién los tiene y los nombres de su dueño, de quien
-    los tiene, de su categoría y de su grupo, por nombre.
+def _items_query() -> Select[ItemRecord, UUID, bool]:
+    """Los objetos no eliminados, con quién los tiene y si están volviendo a su dueño."""
+    return select(ItemRecord, holder_id_column(), returning_column()).where(
+        ItemRecord.deleted_at.is_(None)
+    )
+
+
+def _views_query() -> Select[ItemRecord, UUID, bool, str, str, str, str]:
+    """Los objetos no eliminados con quién los tiene, si están volviendo a su dueño y los
+    nombres de su dueño, de quien los tiene, de su categoría y de su grupo, por nombre.
 
     El grupo va con un outer join porque es opcional (S-04): para un objeto sin grupo, su
     nombre llega como `None`, aunque SQLAlchemy lo tipa como `str` (la columna no admite
@@ -160,6 +177,7 @@ def _views_query() -> Select[ItemRecord, UUID, str, str, str, str]:
         select(
             ItemRecord,
             holder_id,
+            returning_column(),
             owner.username,
             holder.username,
             CategoryRecord.name,
@@ -186,10 +204,11 @@ def _to_record(item: Item) -> ItemRecord:
         requires_approval=item.requires_approval,
         state=item.state,
         created_at=item.created_at,
+        reclaimed_at=item.reclaimed_at,
     )
 
 
-def _to_domain(record: ItemRecord, holder_id: UUID) -> Item:
+def _to_domain(record: ItemRecord, holder_id: UUID, returning: bool) -> Item:
     return Item(
         id=record.id,
         owner_id=record.owner_id,
@@ -202,4 +221,6 @@ def _to_domain(record: ItemRecord, holder_id: UUID) -> Item:
         requires_approval=record.requires_approval,
         state=ItemState(record.state),
         created_at=record.created_at,
+        reclaimed_at=record.reclaimed_at,
+        returning=returning,
     )

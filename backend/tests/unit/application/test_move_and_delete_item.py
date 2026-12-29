@@ -1,5 +1,6 @@
 """Casos de uso: el grupo de un objeto y eliminarlo (RN-10, RN-11, S-04)."""
 
+from dataclasses import replace
 from uuid import uuid4
 
 import pytest
@@ -7,7 +8,7 @@ import pytest
 from prestamos.application.groups import create_group
 from prestamos.application.items import ItemPorts, delete_item, set_item_group
 from prestamos.domain.groups import Group, GroupNotFoundError, Membership
-from prestamos.domain.items import ItemNotWithOwnerError, ItemState
+from prestamos.domain.items import ItemNotFoundError, ItemNotWithOwnerError, ItemState
 from prestamos.domain.users import User
 from tests.fakes import NOW, Fakes, add_item, add_user
 
@@ -120,3 +121,49 @@ async def test_item_away_from_its_owner_is_not_deleted(
         await delete_item(item, ports=item_ports)
 
     assert await fakes.items.get(item.id) == item
+
+
+async def test_deleted_item_disappears_from_the_listings(
+    lucia: User, workshop: Group, fakes: Fakes, item_ports: ItemPorts
+) -> None:
+    item = await add_item(fakes.items, lucia, group=workshop)
+
+    await delete_item(item, ports=item_ports)
+
+    assert fakes.items.db.deleted_items == {item.id}
+    assert await fakes.items.list_for_owner(lucia.id) == []
+    assert await fakes.items.list_for_group(workshop.id) == []
+
+
+async def test_delete_and_move_lock_the_item(
+    lucia: User, workshop: Group, fakes: Fakes, item_ports: ItemPorts
+) -> None:
+    item = await add_item(fakes.items, lucia, group=workshop)
+
+    await set_item_group(item, None, ports=item_ports)
+    await delete_item(item, ports=item_ports)
+
+    assert fakes.items.db.locks == [("item", item.id), ("item", item.id)]
+
+
+async def test_delete_and_move_use_the_locked_item(
+    lucia: User, workshop: Group, fakes: Fakes, item_ports: ItemPorts
+) -> None:
+    """Si el objeto se pidió mientras tanto, la versión bloqueada ya está en traspaso."""
+    item = await add_item(fakes.items, lucia, group=workshop)
+    await fakes.items.update(replace(item, state=ItemState.IN_TRANSFER))
+
+    with pytest.raises(ItemNotWithOwnerError):
+        await delete_item(item, ports=item_ports)
+    with pytest.raises(ItemNotWithOwnerError):
+        await set_item_group(item, None, ports=item_ports)
+
+
+async def test_item_deleted_in_the_meantime(
+    lucia: User, workshop: Group, fakes: Fakes, item_ports: ItemPorts
+) -> None:
+    item = await add_item(fakes.items, lucia, group=workshop)
+    await fakes.items.delete(item.id, NOW)
+
+    with pytest.raises(ItemNotFoundError):
+        await set_item_group(item, None, ports=item_ports)

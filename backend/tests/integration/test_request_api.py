@@ -1,30 +1,11 @@
 """API de pedidos: pedir un objeto (RN-17 a RN-19a, S-09)."""
 
-from dataclasses import dataclass
-from uuid import UUID, uuid4
+from uuid import uuid4
 
-import pytest
 from fastapi import status
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from tests.integration.people import Person, SignUp, create_group, create_item, join, lend
-
-
-@dataclass(frozen=True)
-class Circle:
-    group_id: UUID
-    lucia: Person
-    mati: Person
-    ana: Person
-
-
-@pytest.fixture
-async def circle(sign_up: SignUp, engine: AsyncEngine) -> Circle:
-    lucia, mati, ana = [await sign_up(name) for name in ("lucia", "mati", "ana")]
-    group_id = await create_group(lucia, "Juegos")
-    for member in (mati, ana):
-        await join(engine, group_id, member)
-    return Circle(group_id, lucia, mati, ana)
+from tests.integration.people import Circle, SignUp, create_item, lend
 
 
 async def test_request_an_available_item(circle: Circle) -> None:

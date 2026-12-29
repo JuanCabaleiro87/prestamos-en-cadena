@@ -32,6 +32,16 @@ class Person:
 type SignUp = Callable[[str], Awaitable[Person]]
 
 
+@dataclass(frozen=True)
+class Circle:
+    """Un grupo de tres (fixture `circle`): lucia lo administra; mati y ana son miembros."""
+
+    group_id: UUID
+    lucia: Person
+    mati: Person
+    ana: Person
+
+
 async def join(engine: AsyncEngine, group_id: UUID, person: Person) -> None:
     """Hace miembro a `person` directo en la base, sin pasar por las invitaciones."""
     async with AsyncSession(engine) as session, session.begin():

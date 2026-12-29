@@ -6,7 +6,7 @@
 - [x] 1.2 TDD: tests de las transiciones del objeto (`start_transfer` desde disponible y prestado, y error desde en traspaso; `end_transfer` vuelve a disponible o a prestado según quién lo tiene; `hand_over` cambia quién lo tiene y lo deja prestado) en rojo, y los métodos de `Item` en verde.
 - [x] 1.3 TDD: tests de la creación del pedido (`needs_owner_approval` según `consultar` y según quién lo tiene) y de `approve` (el dueño que lo tiene lo aprueba solo; las dos aprobaciones en cualquier orden; aprobar dos veces con `TransferAlreadyAnsweredError`; quien pidió con `NotTransferParticipantActionError`; el dueño sin aprobación pendiente con 403) en rojo, y `domain/transfers.py` en verde.
 - [x] 1.4 TDD: tests de `reject`, `cancel` y `confirm` (quién puede, en qué estado, `closed_by` y `closed_at`, el 403 antes que el 409) en rojo, y las transiciones en verde.
-- [ ] 1.5 TDD: tests de `actions_for` para cada participante en cada estado en rojo, y la función en verde.
+- [x] 1.5 TDD: tests de `actions_for` para cada participante en cada estado en rojo, y la función en verde.
 
 ## 2. Puertos y casos de uso
 

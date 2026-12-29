@@ -32,6 +32,15 @@ class TransferStatus(StrEnum):
         return self in {TransferStatus.PENDING, TransferStatus.APPROVED}
 
 
+class TransferAction(StrEnum):
+    """Lo que un participante puede hacer con un pedido, en el orden en que se muestra."""
+
+    APPROVE = "approve"
+    REJECT = "reject"
+    CONFIRM = "confirm"
+    CANCEL = "cancel"
+
+
 class TransferNotFoundError(DomainError):
     """El pedido no existe, o el usuario no participa de él: para él es lo mismo."""
 
@@ -126,6 +135,20 @@ class Transfer:
         if self.status is not TransferStatus.APPROVED:
             raise TransferClosedError
         return self._close(TransferStatus.COMPLETED, user_id, now)
+
+    def actions_for(self, user_id: UUID) -> tuple[TransferAction, ...]:
+        """Las acciones que `user_id` puede hacer ahora, para que la interfaz no repita
+        las reglas: aprobar y rechazar si falta su aprobación, confirmar si es quien lo
+        pidió y está aprobado, y cancelar si participa y el traspaso sigue en curso.
+        """
+        actions: list[TransferAction] = []
+        if self.status is TransferStatus.PENDING and user_id in self._missing_approvers():
+            actions += [TransferAction.APPROVE, TransferAction.REJECT]
+        if self.status is TransferStatus.APPROVED and user_id == self.requester_id:
+            actions.append(TransferAction.CONFIRM)
+        if self.status.is_active and user_id in self.participants:
+            actions.append(TransferAction.CANCEL)
+        return tuple(actions)
 
     @property
     def participants(self) -> frozenset[UUID]:

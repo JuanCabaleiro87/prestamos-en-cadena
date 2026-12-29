@@ -34,6 +34,14 @@ class ItemState(StrEnum):
     IN_TRANSFER = "in_transfer"  # tiene un pedido o una entrega en curso
 
 
+class ItemAction(StrEnum):
+    """Lo que un usuario puede hacer con un objeto, además de verlo."""
+
+    REQUEST = "request"
+    RETURN = "return"
+    RECLAIM = "reclaim"
+
+
 @dataclass(frozen=True)
 class Category:
     """Una categoría del listado fijo (S-03). `slug` es su identificador estable."""
@@ -49,7 +57,8 @@ class Item:
     `holder_id` es quien lo tiene ahora: no se guarda, se deduce de la cadena de custodia
     (RN-28). Sin eventos, lo tiene su dueño. `requires_approval` es el campo `consultar`
     del brief (RN-12, RN-13). `reclaimed_at` marca cuándo lo reclamó el dueño (RN-24), y
-    se borra cuando el objeto vuelve a sus manos.
+    se borra cuando el objeto vuelve a sus manos. `returning`, como `holder_id`, no se
+    guarda: es verdadero si el traspaso en curso es una devolución.
     """
 
     id: UUID
@@ -64,6 +73,7 @@ class Item:
     state: ItemState
     created_at: datetime
     reclaimed_at: datetime | None = None
+    returning: bool = False
 
     @property
     def reclaimed(self) -> bool:
@@ -94,6 +104,24 @@ class Item:
         if to == self.owner_id:
             return replace(self, holder_id=to, state=ItemState.AVAILABLE, reclaimed_at=None)
         return replace(self, holder_id=to, state=ItemState.LENT)
+
+    def actions_for(self, user_id: UUID) -> tuple[ItemAction, ...]:
+        """Lo que `user_id` puede hacer ahora, para que la interfaz no repita las reglas.
+
+        Pedir, con las reglas de `ensure_requestable`; devolver, quien lo tiene si no es
+        el dueño (RN-25); reclamar, el dueño si no lo tiene ni lo reclamó (RN-24). Con una
+        devolución en curso no queda nada por hacer: solo confirmarla o cancelarla.
+        """
+        if self.returning:
+            return ()
+        away = self.holder_id != self.owner_id
+        if user_id == self.owner_id:
+            return (ItemAction.RECLAIM,) if away and not self.reclaimed else ()
+        if user_id == self.holder_id:
+            return (ItemAction.RETURN,)
+        if self.state is ItemState.IN_TRANSFER or self.reclaimed:
+            return ()
+        return (ItemAction.REQUEST,)
 
     def mark_reclaimed(self, now: datetime) -> Item:
         """El dueño lo reclama: el objeto se queda con quien lo tiene, marcado (RN-24)."""

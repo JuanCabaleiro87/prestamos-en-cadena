@@ -62,7 +62,7 @@ async def test_add_get_update_and_delete(session: AsyncSession) -> None:
     await items.update(edited)
     assert await items.get(drill.id) == edited
 
-    await items.delete(drill.id)
+    await items.delete(drill.id, NOW)
     assert await items.get(drill.id) is None
     assert await items.get(uuid4()) is None
 

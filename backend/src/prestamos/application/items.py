@@ -132,10 +132,10 @@ async def set_item_group(item: Item, group_id: UUID | None, *, ports: ItemPorts)
     return moved
 
 
-async def delete_item(item: Item, *, items: ItemRepository) -> None:
+async def delete_item(item: Item, *, ports: ItemPorts) -> None:
     """Elimina el objeto, solo si lo tiene su dueño (RN-11)."""
     ensure_with_owner(item)
-    await items.delete(item.id)
+    await ports.items.delete(item.id, ports.clock.now())
 
 
 async def get_visible_item(

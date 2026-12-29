@@ -1,5 +1,6 @@
 """Repositorios de categorías y objetos con SQLAlchemy."""
 
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, Select, delete, select, update
@@ -53,12 +54,31 @@ class SqlAlchemyItemRepository:
         record.state = item.state
         await self._session.flush()
 
-    async def delete(self, item_id: UUID) -> None:
+    async def delete(self, item_id: UUID, now: datetime) -> None:
         await self._session.execute(delete(ItemRecord).where(ItemRecord.id == item_id))
 
     async def get(self, item_id: UUID) -> Item | None:
         record = await self._session.get(ItemRecord, item_id)
         return _to_domain(record) if record else None
+
+    async def get_for_update(self, item_id: UUID) -> Item | None:
+        record = await self._session.scalar(
+            select(ItemRecord)
+            .where(ItemRecord.id == item_id)
+            # FOR UPDATE: la fila del objeto es el punto donde se ordenan las operaciones
+            # simultáneas sobre él (ADR 0006). `populate_existing` relee la fila aunque la
+            # sesión ya la tenga en memoria, así se ve lo que dejó la otra transacción.
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return _to_domain(record) if record else None
+
+    async def lock_owned_in_group(self, group_id: UUID, owner_id: UUID) -> None:
+        await self._session.execute(
+            select(ItemRecord.id)
+            .where(ItemRecord.group_id == group_id, ItemRecord.owner_id == owner_id)
+            .with_for_update()
+        )
 
     async def get_view(self, item_id: UUID) -> ItemView | None:
         views = await self._views(ItemRecord.id == item_id)
@@ -83,6 +103,7 @@ class SqlAlchemyItemRepository:
             ItemView(
                 item=_to_domain(record),
                 owner_username=owner_username,
+                holder_username=owner_username,
                 category_name=category_name,
                 group_name=group_name,
             )

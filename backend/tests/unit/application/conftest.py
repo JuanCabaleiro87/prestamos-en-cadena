@@ -17,10 +17,12 @@ from tests.fakes import (
     FakeSessionTokens,
     FixedClock,
     InMemoryCategoryRepository,
+    InMemoryCustodyRepository,
     InMemoryDatabase,
     InMemoryGroupRepository,
     InMemoryInvitationRepository,
     InMemoryItemRepository,
+    InMemoryTransferRepository,
     InMemoryUserRepository,
 )
 
@@ -41,6 +43,8 @@ def fakes(db: InMemoryDatabase) -> Fakes:
         clock=FixedClock(NOW),
         categories=categories,
         items=InMemoryItemRepository(db, categories),
+        transfers=InMemoryTransferRepository(db),
+        custody=InMemoryCustodyRepository(db),
     )
 
 

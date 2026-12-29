@@ -106,7 +106,7 @@ async def test_delete_an_available_item(
 ) -> None:
     item = await add_item(fakes.items, lucia, group=workshop)
 
-    await delete_item(item, items=item_ports.items)
+    await delete_item(item, ports=item_ports)
 
     assert await fakes.items.get(item.id) is None
 
@@ -117,6 +117,6 @@ async def test_item_away_from_its_owner_is_not_deleted(
     item = await add_item(fakes.items, lucia, state=ItemState.LENT)
 
     with pytest.raises(ItemNotWithOwnerError):
-        await delete_item(item, items=item_ports.items)
+        await delete_item(item, ports=item_ports)
 
     assert await fakes.items.get(item.id) == item

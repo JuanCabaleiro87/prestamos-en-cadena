@@ -243,6 +243,6 @@ async def set_group(body: SetItemGroupRequest, item: OwnedItem, ports: ItemsPort
     summary="Eliminar un objeto",
     responses=error_responses({**NOT_THE_OWNER, **NOT_WITH_OWNER}),
 )
-async def delete(item: OwnedItem, items: Items) -> None:
+async def delete(item: OwnedItem, ports: ItemsPorts) -> None:
     """Solo si lo tiene su dueño (RN-11)."""
-    await delete_item(item, items=items)
+    await delete_item(item, ports=ports)

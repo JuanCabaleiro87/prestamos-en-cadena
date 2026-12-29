@@ -21,6 +21,7 @@ from prestamos.domain.errors import DomainError
 from prestamos.domain.items import (
     AlreadyHoldingItemError,
     Item,
+    NotItemHolderError,
     NotItemOwnerError,
     ensure_requestable,
 )
@@ -250,3 +251,37 @@ def reclaim(
         cancelled = active.cancel(user_id, now)
         item = item.end_transfer()
     return item.mark_reclaimed(now), cancelled
+
+
+def return_item(
+    item: Item, user_id: UUID, active: Transfer | None, *, transfer_id: UUID, now: datetime
+) -> tuple[Item, Transfer | None, Transfer]:
+    """Quien tiene el objeto se lo devuelve a su dueño, venga de donde venga (RN-25).
+
+    La devolución nace aprobada: no hace falta que nadie la acepte, solo que el dueño
+    confirme que lo recibió (RN-26). Si había un pedido en curso, se cancela. Devuelve el
+    objeto en traspaso, el pedido cancelado si hubo y la devolución.
+    """
+    if user_id != item.holder_id:
+        raise NotItemHolderError
+    if item.holder_id == item.owner_id:
+        raise AlreadyHoldingItemError
+    cancelled = None
+    if active is not None:
+        if active.is_return:
+            raise ItemReturningError
+        cancelled = active.cancel(user_id, now)
+        item = item.end_transfer()
+    transfer = Transfer(
+        id=transfer_id,
+        item_id=item.id,
+        requester_id=item.owner_id,
+        holder_id=item.holder_id,
+        owner_id=item.owner_id,
+        needs_owner_approval=False,
+        status=TransferStatus.APPROVED,
+        created_at=now,
+        holder_approved_at=now,
+        kind=TransferKind.RETURN,
+    )
+    return item.start_transfer(), cancelled, transfer

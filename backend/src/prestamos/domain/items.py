@@ -114,6 +114,10 @@ class NotItemOwnerError(DomainError):
     message = "Solo el dueño del objeto puede hacer eso."
 
 
+class NotItemHolderError(DomainError):
+    message = "Solo quien tiene el objeto lo puede devolver."
+
+
 class UnknownCategoryError(DomainError):
     message = "Esa categoría no existe: elegí una del listado."
 

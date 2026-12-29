@@ -2,7 +2,7 @@
 
 ## 1. Dominio (sin base)
 
-- [ ] 1.1 TDD: tests de `days_between` (menos de 24 h es 0, 47 días y 5 horas es 47) y de `custody_chain` (sin eventos un tramo del dueño desde la creación; con eventos, los tramos del más reciente al más viejo, el actual sin fin; una devolución abre un tramo del dueño) en rojo, y `CustodyStretch` y las funciones en `domain/custody.py` en verde.
+- [x] 1.1 TDD: tests de `days_between` (menos de 24 h es 0, 47 días y 5 horas es 47) y de `custody_chain` (sin eventos un tramo del dueño desde la creación; con eventos, los tramos del más reciente al más viejo, el actual sin fin; una devolución abre un tramo del dueño) en rojo, y `CustodyStretch` y las funciones en `domain/custody.py` en verde.
 
 ## 2. Puertos y casos de uso
 

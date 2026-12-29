@@ -2,9 +2,9 @@
 
 import Link from 'next/link';
 import { UNEXPECTED_ERROR_MESSAGE } from '@/api/errors';
-import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
-import { holderText, STATE_LABELS } from '@/lib/items/item';
+import { ItemBadges } from '@/components/items/item-badges';
+import { holderText } from '@/lib/items/item';
 import { useMyItems } from '@/lib/items/queries';
 
 /** Mis objetos, con el acceso para cargar uno nuevo. */
@@ -39,7 +39,7 @@ export function ItemList() {
               >
                 <span className="flex items-center justify-between gap-2 font-medium">
                   {item.name}
-                  <Badge variant="secondary">{STATE_LABELS[item.state]}</Badge>
+                  <ItemBadges item={item} />
                 </span>
                 <span className="text-muted-foreground text-sm">{item.category.name}</span>
                 <span className="text-muted-foreground text-xs">

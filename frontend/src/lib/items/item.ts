@@ -80,3 +80,9 @@ export function heldText(item: Held) {
   const text = `${who} lleva ${days} ${days === 1 ? 'día' : 'días'} con tu ${item.name}`;
   return days >= ADOPTION_DAYS ? `${text}. ¿Lo estará cuidando o ya lo adoptó?` : text;
 }
+
+/** Dónde está el objeto, para mostrarlo junto a él: el contador si lo ve el dueño, si no
+ * quién lo tiene (o nada, si está con su dueño). */
+export function whereText(item: Holding & Held) {
+  return heldText(item) ?? holderText(item);
+}

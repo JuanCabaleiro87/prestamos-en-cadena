@@ -6,7 +6,7 @@ import { ApiError, HTTP_NOT_FOUND, UNEXPECTED_ERROR_MESSAGE } from '@/api/errors
 import { ItemActions } from '@/components/transfers/item-actions';
 import { Button } from '@/components/ui/button';
 import { useSession } from '@/lib/auth/use-session';
-import { holderText } from '@/lib/items/item';
+import { whereText } from '@/lib/items/item';
 import { useItem } from '@/lib/items/queries';
 import { DeleteItemButton } from './delete-item-button';
 import { ItemBadges } from './item-badges';
@@ -65,7 +65,7 @@ export function ItemPage({ itemId }: { itemId: string }) {
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <ItemBadges item={item} />
             <span>{item.category.name}</span>
-            {holderText(item) && <span className="font-medium">{holderText(item)}</span>}
+            {whereText(item) && <span className="font-medium">{whereText(item)}</span>}
             {!isOwner && <span className="text-muted-foreground">De {item.owner.username}</span>}
             {!isOwner && item.group && (
               <span className="text-muted-foreground">En {item.group.name}</span>

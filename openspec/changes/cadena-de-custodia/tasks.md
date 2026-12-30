@@ -22,7 +22,7 @@
 ## 5. Frontend
 
 - [x] 5.1 TDD: tests del texto del contador ("desde hoy", 1 día, 47 días, el remate desde 60) en rojo, y la función en `lib/items/` en verde.
-- [ ] 5.2 TDD: tests del contador en "Mis objetos" y en la página del objeto (solo con `held_days`) en rojo, y los componentes en verde.
+- [x] 5.2 TDD: tests del contador en "Mis objetos" y en la página del objeto (solo con `held_days`) en rojo, y los componentes en verde.
 - [ ] 5.3 TDD: tests de la sección "Historial" (tramos con persona, fechas y días; "vos" para el dueño; el actual marcado; no aparece para un miembro) en rojo; la consulta, el componente y su lugar en la página del objeto en verde.
 
 ## 6. Cierre

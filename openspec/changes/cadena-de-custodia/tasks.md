@@ -27,5 +27,5 @@
 
 ## 6. Cierre
 
-- [ ] 6.1 Probar a mano con tres usuarios y los dos servidores: prestar un objeto, pasarlo a un tercero, devolverlo, y ver el historial y el contador como dueño y como miembro. Borrar los datos de prueba al terminar.
-- [ ] 6.2 Actualizar `CLAUDE.md` (tramos, `held_since`, `held_days`, el endpoint de la cadena). Correr `openspec validate cadena-de-custodia --type change --strict` y `just check`.
+- [x] 6.1 Probar a mano con tres usuarios y los dos servidores: prestar un objeto, pasarlo a un tercero, devolverlo, y ver el historial y el contador como dueño y como miembro. Borrar los datos de prueba al terminar.
+- [x] 6.2 Actualizar `CLAUDE.md` (tramos, `held_since`, `held_days`, el endpoint de la cadena). Correr `openspec validate cadena-de-custodia --type change --strict` y `just check`.

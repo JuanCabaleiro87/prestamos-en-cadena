@@ -60,3 +60,23 @@ type Holding = {
 export function holderText(item: Holding) {
   return item.holder.id === item.owner.id ? null : `Lo tiene ${item.holder.username}`;
 }
+
+/** Desde cuántos días un objeto prestado empieza a dar que pensar. */
+const ADOPTION_DAYS = 60;
+
+type Held = {
+  name: string;
+  holder: { username: string };
+  held_days?: number | null;
+};
+
+/** El contador de RN-29, con humor: "mati lleva 47 días con tu Taladro". La API manda
+ * `held_days` solo al dueño y solo si el objeto no está en sus manos; si no, nada. */
+export function heldText(item: Held) {
+  const days = item.held_days;
+  if (days === null || days === undefined) return null;
+  const who = item.holder.username;
+  if (days === 0) return `${who} lo tiene desde hoy`;
+  const text = `${who} lleva ${days} ${days === 1 ? 'día' : 'días'} con tu ${item.name}`;
+  return days >= ADOPTION_DAYS ? `${text}. ¿Lo estará cuidando o ya lo adoptó?` : text;
+}

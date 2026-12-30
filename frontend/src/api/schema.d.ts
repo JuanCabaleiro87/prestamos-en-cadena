@@ -398,6 +398,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/items/{item_id}/custody": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cadena de custodia de un objeto
+         * @description Quién lo tuvo, desde cuándo y hasta cuándo, del tramo más reciente al más viejo
+         *     (RN-27). Solo la ve su dueño (RN-29a).
+         */
+        get: operations["custody_api_items__item_id__custody_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/groups/{group_id}/items": {
         parameters: {
             query?: never;
@@ -811,7 +832,8 @@ export interface components {
          *
          *     `reclaimed` es la marca de RN-15. `actions` sale del dominio: lo que puede hacer
          *     quien pregunta (pedirlo, devolverlo o reclamarlo), para que la interfaz no repita
-         *     las reglas.
+         *     las reglas. `held_days` es el contador de RN-29: cuántos días lleva con el objeto
+         *     quien lo tiene, solo para su dueño y solo si no lo tiene él (RN-29a).
          */
         ItemResponse: {
             /**
@@ -841,6 +863,8 @@ export interface components {
             reclaimed: boolean;
             /** Actions */
             actions: components["schemas"]["ItemAction"][];
+            /** Held Days */
+            held_days: number | null;
         };
         /**
          * ItemState
@@ -963,6 +987,23 @@ export interface components {
         SetItemGroupRequest: {
             /** Group Id */
             group_id: string | null;
+        };
+        /**
+         * StretchResponse
+         * @description Un tramo de la cadena: quién tuvo el objeto, desde cuándo, hasta cuándo (`null` en
+         *     el actual) y cuántos días completos.
+         */
+        StretchResponse: {
+            holder: components["schemas"]["OwnerResponse"];
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            /** Until */
+            until: string | null;
+            /** Days */
+            days: number;
         };
         /**
          * TransferAction
@@ -2562,6 +2603,73 @@ export interface operations {
             };
             /** @description Lo tiene su dueño, ya está reclamado o está volviendo. */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Demasiadas solicitudes desde la misma IP. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    custody_api_items__item_id__custody_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StretchResponse"][];
+                };
+            };
+            /** @description Sin sesión, o la sesión venció. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Lo ves, pero no sos su dueño. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description El objeto no existe, o no lo podés ver. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

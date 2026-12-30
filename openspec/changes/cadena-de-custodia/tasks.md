@@ -17,7 +17,7 @@
 
 - [x] 4.1 TDD: tests de integración de `GET /api/items/{id}/custody` (tramos de un objeto prestado en cadena y devuelto, días con el reloj fijo, 403 para un miembro y para el administrador, 404 para quien no ve el objeto) en rojo, y el endpoint en verde.
 - [x] 4.2 TDD: tests de `held_days` en `ItemResponse` (el dueño lo ve en el detalle y en "Mis objetos" con el reloj fijo; `null` si lo tiene él; `null` para un miembro del grupo) en rojo, y el cambio en verde.
-- [ ] 4.3 Verificar que `test_protected_routes.py` cubre la ruta nueva sin cambios en `PUBLIC_ROUTES`. Correr `just api-generate` y commitear `backend/openapi.json` y `frontend/src/api/schema.d.ts`.
+- [x] 4.3 Verificar que `test_protected_routes.py` cubre la ruta nueva sin cambios en `PUBLIC_ROUTES`. Correr `just api-generate` y commitear `backend/openapi.json` y `frontend/src/api/schema.d.ts`.
 
 ## 5. Frontend
 

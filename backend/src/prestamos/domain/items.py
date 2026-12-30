@@ -58,7 +58,8 @@ class Item:
     (RN-28). Sin eventos, lo tiene su dueño. `requires_approval` es el campo `consultar`
     del brief (RN-12, RN-13). `reclaimed_at` marca cuándo lo reclamó el dueño (RN-24), y
     se borra cuando el objeto vuelve a sus manos. `returning`, como `holder_id`, no se
-    guarda: es verdadero si el traspaso en curso es una devolución.
+    guarda: es verdadero si el traspaso en curso es una devolución. `last_handover_at`
+    tampoco: es la fecha del último evento de la cadena, o `None` si nunca cambió de mano.
     """
 
     id: UUID
@@ -74,6 +75,12 @@ class Item:
     created_at: datetime
     reclaimed_at: datetime | None = None
     returning: bool = False
+    last_handover_at: datetime | None = None
+
+    @property
+    def held_since(self) -> datetime:
+        """Desde cuándo lo tiene quien lo tiene: la última entrega, o la creación."""
+        return self.last_handover_at or self.created_at
 
     @property
     def reclaimed(self) -> bool:

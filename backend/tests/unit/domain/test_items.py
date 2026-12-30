@@ -271,3 +271,13 @@ def test_reclaimed_item_you_hold_says_you_hold_it() -> None:
 
     with pytest.raises(AlreadyHoldingItemError):
         ensure_requestable(reclaimed_lent_to(holder), holder)
+
+
+def test_never_handed_over_is_held_since_creation() -> None:
+    assert AVAILABLE_ITEM.held_since == AVAILABLE_ITEM.created_at
+
+
+def test_held_since_the_last_handover() -> None:
+    handed = replace(lent_to(uuid4()), last_handover_at=RECLAIMED_AT)
+
+    assert handed.held_since == RECLAIMED_AT

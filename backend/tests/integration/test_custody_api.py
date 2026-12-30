@@ -84,3 +84,20 @@ async def test_only_the_owner_sees_the_chain(
     ]
 
     assert [r.status_code for r in responses] == [403, 403, 404]
+
+
+async def test_the_owner_sees_how_many_days_it_has_been_away(
+    app: FastAPI, circle: Circle, engine: AsyncEngine
+) -> None:
+    fixed_clock(app)
+    lent = await create_item(circle.lucia, "Taladro", circle.group_id)
+    at_home = await create_item(circle.lucia, "Catán", circle.group_id)
+    await lend(engine, lent, circle.lucia, circle.mati, at=TODAY - timedelta(days=12, hours=3))
+
+    detail = (await circle.lucia.client.get(f"/api/items/{lent}")).json()
+    mine = {item["id"]: item for item in (await circle.lucia.client.get("/api/items")).json()}
+    for_mati = (await circle.mati.client.get(f"/api/items/{lent}")).json()
+
+    assert detail["held_days"] == 12
+    assert (mine[str(lent)]["held_days"], mine[str(at_home)]["held_days"]) == (12, None)
+    assert for_mati["held_days"] is None

@@ -50,7 +50,7 @@ Un usuario con sesión SHALL poder crear objetos propios. `consultar` MUST ser v
 
 ### Requirement: Mis objetos
 
-Un usuario con sesión SHALL poder listar sus objetos, ordenados por nombre, cada uno con su categoría, su estado, si está reclamado, quién lo tiene y el grupo en el que está, si está en alguno. Los objetos de otros usuarios y los eliminados MUST NOT aparecer.
+Un usuario con sesión SHALL poder listar sus objetos, ordenados por nombre, cada uno con su categoría, su estado, si está reclamado, quién lo tiene y el grupo en el que está, si está en alguno, y, si lo tiene otra persona, cuántos días lleva con él (RN-29). Los objetos de otros usuarios y los eliminados MUST NOT aparecer.
 
 #### Scenario: Listado propio
 
@@ -67,9 +67,14 @@ Un usuario con sesión SHALL poder listar sus objetos, ordenados por nombre, cad
 - **WHEN** un usuario sin objetos pide sus objetos
 - **THEN** recibe una lista vacía
 
+#### Scenario: Días con quien lo tiene
+
+- **WHEN** un usuario con un objeto que un miembro recibió hace 12 días pide sus objetos
+- **THEN** ese objeto dice que lo tiene ese miembro hace 12 días, y los que están en sus manos no tienen contador
+
 ### Requirement: Ver un objeto
 
-El dueño de un objeto y los miembros del grupo en el que está SHALL poder ver su detalle: nombre, descripción, categoría, imagen, `consultar`, estado, si está reclamado, dueño, quién lo tiene, grupo y las acciones que el usuario puede hacer con él (pedirlo, devolverlo o reclamarlo). Un objeto eliminado MUST responder 404, igual que uno inexistente.
+El dueño de un objeto y los miembros del grupo en el que está SHALL poder ver su detalle: nombre, descripción, categoría, imagen, `consultar`, estado, si está reclamado, dueño, quién lo tiene, grupo, las acciones que el usuario puede hacer con él (pedirlo, devolverlo o reclamarlo) y, solo para el dueño, cuántos días lleva con él quien lo tiene (RN-29, RN-29a). Un objeto eliminado MUST responder 404, igual que uno inexistente.
 
 #### Scenario: El dueño ve su objeto
 
@@ -90,6 +95,16 @@ El dueño de un objeto y los miembros del grupo en el que está SHALL poder ver 
 
 - **WHEN** quien tiene un objeto ajeno pide su detalle
 - **THEN** entre las acciones está devolverlo, y no pedirlo ni reclamarlo
+
+#### Scenario: Contador para el dueño
+
+- **WHEN** el dueño pide el detalle de su objeto prestado
+- **THEN** el detalle incluye cuántos días lleva con él quien lo tiene
+
+#### Scenario: Sin contador para los demás
+
+- **WHEN** un miembro del grupo pide el detalle de un objeto prestado de otro
+- **THEN** ve quién lo tiene, pero no hace cuántos días (RN-29a)
 
 ### Requirement: Editar un objeto
 
@@ -195,6 +210,11 @@ El frontend SHALL tener una página "Mis objetos", con los objetos del usuario y
 
 - **WHEN** un usuario escribe una imagen que no es una URL http o https
 - **THEN** ve el error junto al campo y no se envía el pedido
+
+#### Scenario: Contador con humor
+
+- **WHEN** un usuario abre "Mis objetos" con un taladro que mati tiene hace 47 días
+- **THEN** la tarjeta del taladro dice "mati lleva 47 días con tu Taladro"
 
 ### Requirement: Página del objeto
 

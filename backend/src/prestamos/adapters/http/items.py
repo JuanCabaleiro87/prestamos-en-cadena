@@ -11,8 +11,10 @@ from fastapi import APIRouter, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from prestamos.adapters.http.dependencies import (
+    AppClock,
     Categories,
     CurrentUser,
+    Custody,
     Items,
     ItemsPorts,
     MemberGroup,
@@ -22,6 +24,7 @@ from prestamos.adapters.http.dependencies import (
 )
 from prestamos.adapters.http.errors import error_responses
 from prestamos.adapters.persistence.models import CATEGORY_SLUG_MAX_LENGTH
+from prestamos.application.custody import StretchView, view_custody_chain
 from prestamos.application.items import (
     ItemChanges,
     NewItem,
@@ -173,6 +176,25 @@ class ItemResponse(BaseModel):
         )
 
 
+class StretchResponse(BaseModel):
+    """Un tramo de la cadena: quién tuvo el objeto, desde cuándo, hasta cuándo (`null` en
+    el actual) y cuántos días completos."""
+
+    holder: OwnerResponse
+    since: datetime
+    until: datetime | None
+    days: int
+
+    @classmethod
+    def from_view(cls, view: StretchView) -> StretchResponse:
+        return cls(
+            holder=OwnerResponse(id=view.holder_id, username=view.holder_username),
+            since=view.since,
+            until=view.until,
+            days=view.days,
+        )
+
+
 @categories_router.get("", summary="Categorías")
 async def categories(categories: Categories) -> list[CategoryResponse]:
     """El listado fijo de categorías, en su orden, con "Otra" al final."""
@@ -283,3 +305,17 @@ async def reclaim(item: OwnedItem, user: CurrentUser, ports: TransfersPorts) -> 
     pedido en curso (RN-24a). Después, solo se puede devolver."""
     reclaimed = await reclaim_item(item, user, ports=ports)
     return ItemResponse.from_view(await view_item(reclaimed, items=ports.items), item.owner_id)
+
+
+@router.get(
+    "/{item_id}/custody",
+    summary="Cadena de custodia de un objeto",
+    responses=error_responses(NOT_THE_OWNER),
+)
+async def custody(
+    item: OwnedItem, custody: Custody, items: Items, clock: AppClock
+) -> list[StretchResponse]:
+    """Quién lo tuvo, desde cuándo y hasta cuándo, del tramo más reciente al más viejo
+    (RN-27). Solo la ve su dueño (RN-29a)."""
+    stretches = await view_custody_chain(item, custody=custody, items=items, clock=clock)
+    return [StretchResponse.from_view(stretch) for stretch in stretches]

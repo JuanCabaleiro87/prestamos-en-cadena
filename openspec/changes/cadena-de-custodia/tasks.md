@@ -11,7 +11,7 @@
 
 ## 3. Persistencia
 
-- [ ] 3.1 TDD: tests de integración de `list_for_item` (en orden, con el nombre de quien lo recibió, solo los del objeto) y de `held_since` en `get` y en las vistas (la fecha del último evento, o la creación sin eventos) en rojo, y los adaptadores en verde.
+- [x] 3.1 TDD: tests de integración de `list_for_item` (en orden, con el nombre de quien lo recibió, solo los del objeto) y de `held_since` en `get` y en las vistas (la fecha del último evento, o la creación sin eventos) en rojo, y los adaptadores en verde.
 
 ## 4. API
 

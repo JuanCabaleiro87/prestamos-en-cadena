@@ -9,6 +9,7 @@ from enum import StrEnum
 from urllib.parse import urlsplit
 from uuid import UUID
 
+from prestamos.domain.custody import days_between
 from prestamos.domain.errors import DomainError
 
 ITEM_NAME_MIN_LENGTH = 2
@@ -111,6 +112,15 @@ class Item:
         if to == self.owner_id:
             return replace(self, holder_id=to, state=ItemState.AVAILABLE, reclaimed_at=None)
         return replace(self, holder_id=to, state=ItemState.LENT)
+
+    def held_days_for(self, user_id: UUID, now: datetime) -> int | None:
+        """El contador de RN-29: cuántos días lleva con el objeto quien lo tiene.
+
+        Solo para el dueño (RN-29a), y solo si el objeto no está en sus manos.
+        """
+        if user_id != self.owner_id or self.holder_id == self.owner_id:
+            return None
+        return days_between(self.held_since, now)
 
     def actions_for(self, user_id: UUID) -> tuple[ItemAction, ...]:
         """Lo que `user_id` puede hacer ahora, para que la interfaz no repita las reglas.

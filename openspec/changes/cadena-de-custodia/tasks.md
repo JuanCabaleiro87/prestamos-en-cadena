@@ -7,7 +7,7 @@
 ## 2. Puertos y casos de uso
 
 - [x] 2.1 Sumar `list_for_item` a `CustodyRepository` (con `CustodyEntry`) y `held_since` como dato derivado de `Item`. Actualizar los fakes de `tests/fakes.py` y verificar con pyright que cumplen sus puertos.
-- [ ] 2.2 TDD: tests de `view_custody_chain` (tramos con nombres y días según el reloj) en rojo, y `application/custody.py` en verde.
+- [x] 2.2 TDD: tests de `view_custody_chain` (tramos con nombres y días según el reloj) en rojo, y `application/custody.py` en verde.
 
 ## 3. Persistencia
 

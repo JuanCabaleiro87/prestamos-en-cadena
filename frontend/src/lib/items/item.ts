@@ -37,6 +37,9 @@ export const MY_ITEMS_QUERY_KEY = ['items'] as const;
 /** Clave del detalle de un objeto. */
 export const itemQueryKey = (itemId: string) => ['items', itemId] as const;
 
+/** Clave de la cadena de un objeto: cuelga de la del objeto, así se refresca con él. */
+export const custodyQueryKey = (itemId: string) => [...itemQueryKey(itemId), 'custody'] as const;
+
 /** Clave de los objetos de un grupo: cuelga de la del grupo, así se refresca con él. */
 export const groupItemsQueryKey = (groupId: string) =>
   [...groupQueryKey(groupId), 'items'] as const;

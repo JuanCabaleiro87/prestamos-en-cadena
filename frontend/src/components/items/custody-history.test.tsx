@@ -21,13 +21,13 @@ describe('CustodyHistory', () => {
     renderWithProviders(<CustodyHistory itemId={ITEM_ID} ownerId={LUCIA.id} />);
 
     expect(await screen.findByRole('heading', { name: 'Historial' })).toBeInTheDocument();
-    const [current, previous, first] = screen.getAllByRole('listitem');
+    const [current, previous, first] = await screen.findAllByRole('listitem');
     expect(current).toHaveTextContent('ana');
-    expect(current).toHaveTextContent('desde el 12 nov 2026');
+    expect(current).toHaveTextContent('desde el 12 de nov de 2026');
     expect(current).toHaveTextContent('47 días');
     expect(within(current).getByText('lo tiene ahora')).toBeInTheDocument();
     expect(previous).toHaveTextContent('mati');
-    expect(previous).toHaveTextContent('del 3 nov 2026 al 12 nov 2026');
+    expect(previous).toHaveTextContent('del 3 de nov de 2026 al 12 de nov de 2026');
     expect(previous).toHaveTextContent('9 días');
     expect(previous).not.toHaveTextContent('lo tiene ahora');
     expect(first).toHaveTextContent('vos');

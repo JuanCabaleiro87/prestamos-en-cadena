@@ -1,7 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/api/client';
 import { ApiError } from '@/api/errors';
-import { CATEGORIES_QUERY_KEY, groupItemsQueryKey, itemQueryKey, MY_ITEMS_QUERY_KEY } from './item';
+import {
+  CATEGORIES_QUERY_KEY,
+  custodyQueryKey,
+  groupItemsQueryKey,
+  itemQueryKey,
+  MY_ITEMS_QUERY_KEY,
+} from './item';
 
 async function fetchMyItems() {
   const { data, response } = await api.GET('/api/items');
@@ -56,4 +62,17 @@ export function useCategories() {
     queryFn: fetchCategories,
     staleTime: Infinity,
   });
+}
+
+async function fetchCustody(itemId: string) {
+  const { data, error, response } = await api.GET('/api/items/{item_id}/custody', {
+    params: { path: { item_id: itemId } },
+  });
+  if (!data) throw new ApiError(response.status, error);
+  return data;
+}
+
+/** La cadena de custodia de un objeto mío, del tramo más reciente al más viejo (RN-29). */
+export function useCustody(itemId: string) {
+  return useQuery({ queryKey: custodyQueryKey(itemId), queryFn: () => fetchCustody(itemId) });
 }

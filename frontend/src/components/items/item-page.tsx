@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { useSession } from '@/lib/auth/use-session';
 import { whereText } from '@/lib/items/item';
 import { useItem } from '@/lib/items/queries';
+import { CustodyHistory } from './custody-history';
 import { DeleteItemButton } from './delete-item-button';
 import { ItemBadges } from './item-badges';
 import { EditItemForm } from './edit-item-form';
@@ -93,6 +94,7 @@ export function ItemPage({ itemId }: { itemId: string }) {
           <DeleteItemButton itemId={item.id} name={item.name} withOwner={withOwner} />
         </section>
       )}
+      {isOwner && <CustodyHistory itemId={item.id} ownerId={item.owner.id} />}
     </div>
   );
 }

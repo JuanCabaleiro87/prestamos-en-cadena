@@ -65,6 +65,17 @@ describe('ItemPage', () => {
     expect(screen.getByText('Prestado')).toBeInTheDocument();
   });
 
+  it('al dueño le cuenta los días con quien lo tiene', async () => {
+    scenario(LUCIA, anItem({ state: 'lent', holder: MATI, held_days: 75 }));
+    renderWithProviders(<ItemPage itemId={ITEM_ID} />);
+
+    expect(
+      await screen.findByText(
+        'mati lleva 75 días con tu Taladro. ¿Lo estará cuidando o ya lo adoptó?',
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('marca el objeto reclamado', async () => {
     scenario(MATI, anItem({ state: 'lent', holder: MATI, reclaimed: true }));
     renderWithProviders(<ItemPage itemId={ITEM_ID} />);

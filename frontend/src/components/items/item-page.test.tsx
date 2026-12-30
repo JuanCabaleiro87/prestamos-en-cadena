@@ -26,6 +26,9 @@ function scenario(me: { id: string; username: string }, item: ItemResponse = anI
     http.get('/api/auth/me', () => HttpResponse.json(me)),
     http.get(ITEM_URL, () => HttpResponse.json(item)),
     http.get('/api/categories', () => HttpResponse.json(CATEGORIES)),
+    http.get(`${ITEM_URL}/custody`, () =>
+      HttpResponse.json([{ holder: LUCIA, since: '2026-12-28T10:00:00Z', until: null, days: 1 }]),
+    ),
     http.get('/api/groups', () =>
       HttpResponse.json(
         [WORKSHOP, LIBRARY].map((group) => ({
@@ -63,6 +66,17 @@ describe('ItemPage', () => {
 
     expect(await screen.findByText('Lo tiene mati')).toBeInTheDocument();
     expect(screen.getByText('Prestado')).toBeInTheDocument();
+  });
+
+  it('al dueño le cuenta los días con quien lo tiene', async () => {
+    scenario(LUCIA, anItem({ state: 'lent', holder: MATI, held_days: 75 }));
+    renderWithProviders(<ItemPage itemId={ITEM_ID} />);
+
+    expect(
+      await screen.findByText(
+        'mati lleva 75 días con tu Taladro. ¿Lo estará cuidando o ya lo adoptó?',
+      ),
+    ).toBeInTheDocument();
   });
 
   it('marca el objeto reclamado', async () => {
@@ -309,6 +323,21 @@ describe('ItemPage', () => {
 
     await vi.waitFor(() => expect(navigation.router.push).toHaveBeenCalledWith('/objetos'));
     expect(deleted).toHaveBeenCalledOnce();
+  });
+
+  it('al dueño le muestra el historial', async () => {
+    scenario(LUCIA);
+    renderWithProviders(<ItemPage itemId={ITEM_ID} />);
+
+    expect(await screen.findByRole('heading', { name: 'Historial' })).toBeInTheDocument();
+  });
+
+  it('a un miembro no le muestra el historial', async () => {
+    scenario(MATI, anItem({ state: 'lent', holder: MATI }));
+    renderWithProviders(<ItemPage itemId={ITEM_ID} />);
+
+    await screen.findByRole('heading', { name: 'Taladro' });
+    expect(screen.queryByRole('heading', { name: 'Historial' })).not.toBeInTheDocument();
   });
 
   it('a un miembro del grupo le muestra el detalle y el dueño, sin acciones', async () => {

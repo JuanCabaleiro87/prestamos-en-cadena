@@ -42,6 +42,15 @@ describe('ItemList', () => {
     expect(within(drill).getByText('Lo tiene mati')).toBeInTheDocument();
   });
 
+  it('cuenta los días con quien lo tiene', async () => {
+    respondWith([anItem({ state: 'lent', holder: MATI, held_days: 47 })]);
+    renderWithProviders(<ItemList />);
+
+    const drill = await screen.findByRole('link', { name: /Taladro/ });
+    expect(within(drill).getByText('mati lleva 47 días con tu Taladro')).toBeInTheDocument();
+    expect(within(drill).queryByText('Lo tiene mati')).not.toBeInTheDocument();
+  });
+
   it('marca los objetos reclamados', async () => {
     respondWith([anItem({ state: 'lent', holder: MATI, reclaimed: true })]);
     renderWithProviders(<ItemList />);

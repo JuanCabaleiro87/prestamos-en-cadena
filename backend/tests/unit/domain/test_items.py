@@ -1,7 +1,7 @@
 """Reglas del objeto: sus datos (RN-12, S-05) y cuándo lo tiene su dueño (RN-11)."""
 
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 import pytest
@@ -271,3 +271,25 @@ def test_reclaimed_item_you_hold_says_you_hold_it() -> None:
 
     with pytest.raises(AlreadyHoldingItemError):
         ensure_requestable(reclaimed_lent_to(holder), holder)
+
+
+def test_never_handed_over_is_held_since_creation() -> None:
+    assert AVAILABLE_ITEM.held_since == AVAILABLE_ITEM.created_at
+
+
+def test_held_since_the_last_handover() -> None:
+    handed = replace(lent_to(uuid4()), last_handover_at=RECLAIMED_AT)
+
+    assert handed.held_since == RECLAIMED_AT
+
+
+def test_the_owner_sees_the_days_it_has_been_away() -> None:
+    holder = uuid4()
+    lent = replace(lent_to(holder), last_handover_at=RECLAIMED_AT)
+
+    assert lent.held_days_for(OWNER_ID, RECLAIMED_AT + timedelta(days=12, hours=3)) == 12
+    assert lent.held_days_for(holder, RECLAIMED_AT + timedelta(days=12)) is None
+
+
+def test_no_counter_while_the_owner_has_it() -> None:
+    assert AVAILABLE_ITEM.held_days_for(OWNER_ID, RECLAIMED_AT) is None

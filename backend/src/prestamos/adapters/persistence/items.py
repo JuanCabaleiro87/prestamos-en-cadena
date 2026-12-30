@@ -119,13 +119,22 @@ class SqlAlchemyItemRepository:
         rows = await self._session.execute(_views_query().where(condition))
         return [
             ItemView(
-                item=_to_domain(record, holder_id, returning),
+                item=_to_domain(record, holder_id, returning, last_handover_at),
                 owner_username=owner_name,
                 holder_username=holder_name,
                 category_name=category,
                 group_name=group,
             )
-            for record, holder_id, returning, owner_name, holder_name, category, group in rows
+            for (
+                record,
+                holder_id,
+                returning,
+                last_handover_at,
+                owner_name,
+                holder_name,
+                category,
+                group,
+            ) in rows
         ]
 
 
@@ -144,6 +153,17 @@ def holder_id_column() -> ColumnElement[UUID]:
     return func.coalesce(last_receiver, ItemRecord.owner_id)
 
 
+def last_handover_column() -> ColumnElement[datetime]:
+    """La fecha del último evento de la cadena del objeto, o `NULL` si nunca cambió de
+    mano: de ahí sale desde cuándo lo tiene quien lo tiene (RN-29). SQLAlchemy la tipa
+    como `datetime`, aunque puede llegar `None`, como el nombre del grupo en las vistas."""
+    return (
+        select(func.max(CustodyEventRecord.occurred_at))
+        .where(CustodyEventRecord.item_id == ItemRecord.id)
+        .scalar_subquery()
+    )
+
+
 def returning_column() -> ColumnElement[bool]:
     """Si el traspaso en curso del objeto es una devolución (RN-25). Usa el índice único
     parcial de traspasos en curso por objeto."""
@@ -156,14 +176,15 @@ def returning_column() -> ColumnElement[bool]:
     )
 
 
-def _items_query() -> Select[ItemRecord, UUID, bool]:
-    """Los objetos no eliminados, con quién los tiene y si están volviendo a su dueño."""
-    return select(ItemRecord, holder_id_column(), returning_column()).where(
+def _items_query() -> Select[ItemRecord, UUID, bool, datetime]:
+    """Los objetos no eliminados, con quién los tiene, si están volviendo a su dueño y
+    cuándo cambiaron de mano por última vez."""
+    return select(ItemRecord, holder_id_column(), returning_column(), last_handover_column()).where(
         ItemRecord.deleted_at.is_(None)
     )
 
 
-def _views_query() -> Select[ItemRecord, UUID, bool, str, str, str, str]:
+def _views_query() -> Select[ItemRecord, UUID, bool, datetime, str, str, str, str]:
     """Los objetos no eliminados con quién los tiene, si están volviendo a su dueño y los
     nombres de su dueño, de quien los tiene, de su categoría y de su grupo, por nombre.
 
@@ -178,6 +199,7 @@ def _views_query() -> Select[ItemRecord, UUID, bool, str, str, str, str]:
             ItemRecord,
             holder_id,
             returning_column(),
+            last_handover_column(),
             owner.username,
             holder.username,
             CategoryRecord.name,
@@ -208,7 +230,9 @@ def _to_record(item: Item) -> ItemRecord:
     )
 
 
-def _to_domain(record: ItemRecord, holder_id: UUID, returning: bool) -> Item:
+def _to_domain(
+    record: ItemRecord, holder_id: UUID, returning: bool, last_handover_at: datetime | None
+) -> Item:
     return Item(
         id=record.id,
         owner_id=record.owner_id,
@@ -223,4 +247,5 @@ def _to_domain(record: ItemRecord, holder_id: UUID, returning: bool) -> Item:
         created_at=record.created_at,
         reclaimed_at=record.reclaimed_at,
         returning=returning,
+        last_handover_at=last_handover_at,
     )

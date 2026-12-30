@@ -11,8 +11,10 @@ from fastapi import APIRouter, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from prestamos.adapters.http.dependencies import (
+    AppClock,
     Categories,
     CurrentUser,
+    Custody,
     Items,
     ItemsPorts,
     MemberGroup,
@@ -22,6 +24,7 @@ from prestamos.adapters.http.dependencies import (
 )
 from prestamos.adapters.http.errors import error_responses
 from prestamos.adapters.persistence.models import CATEGORY_SLUG_MAX_LENGTH
+from prestamos.application.custody import StretchView, view_custody_chain
 from prestamos.application.items import (
     ItemChanges,
     NewItem,
@@ -131,7 +134,8 @@ class ItemResponse(BaseModel):
 
     `reclaimed` es la marca de RN-15. `actions` sale del dominio: lo que puede hacer
     quien pregunta (pedirlo, devolverlo o reclamarlo), para que la interfaz no repita
-    las reglas.
+    las reglas. `held_days` es el contador de RN-29: cuántos días lleva con el objeto
+    quien lo tiene, solo para su dueño y solo si no lo tiene él (RN-29a).
     """
 
     id: UUID
@@ -147,9 +151,10 @@ class ItemResponse(BaseModel):
     created_at: datetime
     reclaimed: bool
     actions: list[ItemAction]
+    held_days: int | None
 
     @classmethod
-    def from_view(cls, view: ItemView, user_id: UUID) -> ItemResponse:
+    def from_view(cls, view: ItemView, user_id: UUID, now: datetime) -> ItemResponse:
         item = view.item
         group = (
             ItemGroupResponse(id=item.group_id, name=view.group_name)
@@ -170,6 +175,26 @@ class ItemResponse(BaseModel):
             created_at=item.created_at,
             reclaimed=item.reclaimed,
             actions=list(item.actions_for(user_id)),
+            held_days=item.held_days_for(user_id, now),
+        )
+
+
+class StretchResponse(BaseModel):
+    """Un tramo de la cadena: quién tuvo el objeto, desde cuándo, hasta cuándo (`null` en
+    el actual) y cuántos días completos."""
+
+    holder: OwnerResponse
+    since: datetime
+    until: datetime | None
+    days: int
+
+    @classmethod
+    def from_view(cls, view: StretchView) -> StretchResponse:
+        return cls(
+            holder=OwnerResponse(id=view.holder_id, username=view.holder_username),
+            since=view.since,
+            until=view.until,
+            days=view.days,
         )
 
 
@@ -185,7 +210,9 @@ async def categories(categories: Categories) -> list[CategoryResponse]:
     summary="Crear un objeto",
     responses=error_responses({**GROUP_NOT_FOUND, **INVALID_ITEM}),
 )
-async def create(body: CreateItemRequest, user: CurrentUser, ports: ItemsPorts) -> ItemResponse:
+async def create(
+    body: CreateItemRequest, user: CurrentUser, ports: ItemsPorts, clock: AppClock
+) -> ItemResponse:
     """Nace disponible, con quien lo crea como dueño, sin grupo o en uno del que es miembro."""
     data = NewItem(
         name=body.name,
@@ -195,28 +222,33 @@ async def create(body: CreateItemRequest, user: CurrentUser, ports: ItemsPorts) 
         requires_approval=body.requires_approval,
     )
     item = await create_item(data, user, body.group_id, ports=ports)
-    return ItemResponse.from_view(await view_item(item, items=ports.items), user.id)
+    return ItemResponse.from_view(await view_item(item, items=ports.items), user.id, clock.now())
 
 
 @router.get("", summary="Mis objetos")
-async def list_mine(user: CurrentUser, items: Items) -> list[ItemResponse]:
+async def list_mine(user: CurrentUser, items: Items, clock: AppClock) -> list[ItemResponse]:
     """Mis objetos, por nombre, con el grupo en el que está cada uno."""
     return [
-        ItemResponse.from_view(view, user.id) for view in await list_my_items(user, items=items)
+        ItemResponse.from_view(view, user.id, clock.now())
+        for view in await list_my_items(user, items=items)
     ]
 
 
 @router.get("/{item_id}", summary="Ver un objeto", responses=error_responses(ITEM_NOT_FOUND))
-async def detail(item: VisibleItem, user: CurrentUser, items: Items) -> ItemResponse:
+async def detail(
+    item: VisibleItem, user: CurrentUser, items: Items, clock: AppClock
+) -> ItemResponse:
     """Lo ven su dueño y los miembros del grupo en el que está."""
-    return ItemResponse.from_view(await view_item(item, items=items), user.id)
+    return ItemResponse.from_view(await view_item(item, items=items), user.id, clock.now())
 
 
 @group_items_router.get("", summary="Objetos del grupo", responses=error_responses(GROUP_NOT_FOUND))
-async def group_items(group: MemberGroup, user: CurrentUser, items: Items) -> list[ItemResponse]:
+async def group_items(
+    group: MemberGroup, user: CurrentUser, items: Items, clock: AppClock
+) -> list[ItemResponse]:
     """Los objetos del grupo, de todos sus miembros, por nombre (RN-16)."""
     views = await list_group_items(group, items=items)
-    return [ItemResponse.from_view(view, user.id) for view in views]
+    return [ItemResponse.from_view(view, user.id, clock.now()) for view in views]
 
 
 @router.patch(
@@ -224,7 +256,9 @@ async def group_items(group: MemberGroup, user: CurrentUser, items: Items) -> li
     summary="Editar un objeto",
     responses=error_responses({**NOT_THE_OWNER, **INVALID_ITEM}),
 )
-async def edit(body: EditItemRequest, item: OwnedItem, ports: ItemsPorts) -> ItemResponse:
+async def edit(
+    body: EditItemRequest, item: OwnedItem, ports: ItemsPorts, clock: AppClock
+) -> ItemResponse:
     """Se puede editar en cualquier estado: RN-11 solo restringe dónde está el objeto."""
     changes = ItemChanges(
         name=body.name,
@@ -234,7 +268,9 @@ async def edit(body: EditItemRequest, item: OwnedItem, ports: ItemsPorts) -> Ite
         requires_approval=body.requires_approval,
     )
     edited = await edit_item(item, changes, ports=ports)
-    return ItemResponse.from_view(await view_item(edited, items=ports.items), item.owner_id)
+    return ItemResponse.from_view(
+        await view_item(edited, items=ports.items), item.owner_id, clock.now()
+    )
 
 
 @router.put(
@@ -248,13 +284,17 @@ async def edit(body: EditItemRequest, item: OwnedItem, ports: ItemsPorts) -> Ite
         }
     ),
 )
-async def set_group(body: SetItemGroupRequest, item: OwnedItem, ports: ItemsPorts) -> ItemResponse:
+async def set_group(
+    body: SetItemGroupRequest, item: OwnedItem, ports: ItemsPorts, clock: AppClock
+) -> ItemResponse:
     """Lo pone en un grupo, lo cambia o lo quita (RN-10), solo si lo tiene su dueño (RN-11).
 
     Un grupo del que el dueño no es miembro responde 404, como en las rutas de grupo.
     """
     moved = await set_item_group(item, body.group_id, ports=ports)
-    return ItemResponse.from_view(await view_item(moved, items=ports.items), item.owner_id)
+    return ItemResponse.from_view(
+        await view_item(moved, items=ports.items), item.owner_id, clock.now()
+    )
 
 
 @router.delete(
@@ -278,8 +318,26 @@ async def delete(item: OwnedItem, ports: ItemsPorts) -> None:
         }
     ),
 )
-async def reclaim(item: OwnedItem, user: CurrentUser, ports: TransfersPorts) -> ItemResponse:
+async def reclaim(
+    item: OwnedItem, user: CurrentUser, ports: TransfersPorts, clock: AppClock
+) -> ItemResponse:
     """El dueño lo reclama, lo tenga quien lo tenga (RN-24): queda marcado y se cancela el
     pedido en curso (RN-24a). Después, solo se puede devolver."""
     reclaimed = await reclaim_item(item, user, ports=ports)
-    return ItemResponse.from_view(await view_item(reclaimed, items=ports.items), item.owner_id)
+    return ItemResponse.from_view(
+        await view_item(reclaimed, items=ports.items), item.owner_id, clock.now()
+    )
+
+
+@router.get(
+    "/{item_id}/custody",
+    summary="Cadena de custodia de un objeto",
+    responses=error_responses(NOT_THE_OWNER),
+)
+async def custody(
+    item: OwnedItem, custody: Custody, items: Items, clock: AppClock
+) -> list[StretchResponse]:
+    """Quién lo tuvo, desde cuándo y hasta cuándo, del tramo más reciente al más viejo
+    (RN-27). Solo la ve su dueño (RN-29a)."""
+    stretches = await view_custody_chain(item, custody=custody, items=items, clock=clock)
+    return [StretchResponse.from_view(stretch) for stretch in stretches]

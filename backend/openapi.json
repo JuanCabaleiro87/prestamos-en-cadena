@@ -1979,6 +1979,99 @@
         }
       }
     },
+    "/api/items/{item_id}/custody": {
+      "get": {
+        "tags": [
+          "objetos"
+        ],
+        "summary": "Cadena de custodia de un objeto",
+        "description": "Quién lo tuvo, desde cuándo y hasta cuándo, del tramo más reciente al más viejo\n(RN-27). Solo la ve su dueño (RN-29a).",
+        "operationId": "custody_api_items__item_id__custody_get",
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StretchResponse"
+                  },
+                  "title": "Response Custody Api Items  Item Id  Custody Get"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes desde la misma IP.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión, o la sesión venció.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "El objeto no existe, o no lo podés ver.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Lo ves, pero no sos su dueño.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/groups/{group_id}/items": {
       "get": {
         "tags": [
@@ -3363,6 +3456,17 @@
             },
             "type": "array",
             "title": "Actions"
+          },
+          "held_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Held Days"
           }
         },
         "type": "object",
@@ -3379,10 +3483,11 @@
           "group",
           "created_at",
           "reclaimed",
-          "actions"
+          "actions",
+          "held_days"
         ],
         "title": "ItemResponse",
-        "description": "Un objeto con su dueño, quien lo tiene ahora (RN-16), su categoría y su grupo\n(`null` si no está en ninguno).\n\n`reclaimed` es la marca de RN-15. `actions` sale del dominio: lo que puede hacer\nquien pregunta (pedirlo, devolverlo o reclamarlo), para que la interfaz no repita\nlas reglas."
+        "description": "Un objeto con su dueño, quien lo tiene ahora (RN-16), su categoría y su grupo\n(`null` si no está en ninguno).\n\n`reclaimed` es la marca de RN-15. `actions` sale del dominio: lo que puede hacer\nquien pregunta (pedirlo, devolverlo o reclamarlo), para que la interfaz no repita\nlas reglas. `held_days` es el contador de RN-29: cuántos días lleva con el objeto\nquien lo tiene, solo para su dueño y solo si no lo tiene él (RN-29a)."
       },
       "ItemState": {
         "type": "string",
@@ -3586,6 +3691,43 @@
         ],
         "title": "SetItemGroupRequest",
         "description": "`group_id` es obligatorio: un grupo del que el dueño es miembro, o `null` para\nquitar el objeto de su grupo."
+      },
+      "StretchResponse": {
+        "properties": {
+          "holder": {
+            "$ref": "#/components/schemas/OwnerResponse"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Since"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "holder",
+          "since",
+          "until",
+          "days"
+        ],
+        "title": "StretchResponse",
+        "description": "Un tramo de la cadena: quién tuvo el objeto, desde cuándo, hasta cuándo (`null` en\nel actual) y cuántos días completos."
       },
       "TransferAction": {
         "type": "string",

@@ -9,6 +9,7 @@ from enum import StrEnum
 from urllib.parse import urlsplit
 from uuid import UUID
 
+from prestamos.domain.custody import days_between
 from prestamos.domain.errors import DomainError
 
 ITEM_NAME_MIN_LENGTH = 2
@@ -58,7 +59,8 @@ class Item:
     (RN-28). Sin eventos, lo tiene su dueño. `requires_approval` es el campo `consultar`
     del brief (RN-12, RN-13). `reclaimed_at` marca cuándo lo reclamó el dueño (RN-24), y
     se borra cuando el objeto vuelve a sus manos. `returning`, como `holder_id`, no se
-    guarda: es verdadero si el traspaso en curso es una devolución.
+    guarda: es verdadero si el traspaso en curso es una devolución. `last_handover_at`
+    tampoco: es la fecha del último evento de la cadena, o `None` si nunca cambió de mano.
     """
 
     id: UUID
@@ -74,6 +76,12 @@ class Item:
     created_at: datetime
     reclaimed_at: datetime | None = None
     returning: bool = False
+    last_handover_at: datetime | None = None
+
+    @property
+    def held_since(self) -> datetime:
+        """Desde cuándo lo tiene quien lo tiene: la última entrega, o la creación."""
+        return self.last_handover_at or self.created_at
 
     @property
     def reclaimed(self) -> bool:
@@ -104,6 +112,15 @@ class Item:
         if to == self.owner_id:
             return replace(self, holder_id=to, state=ItemState.AVAILABLE, reclaimed_at=None)
         return replace(self, holder_id=to, state=ItemState.LENT)
+
+    def held_days_for(self, user_id: UUID, now: datetime) -> int | None:
+        """El contador de RN-29: cuántos días lleva con el objeto quien lo tiene.
+
+        Solo para el dueño (RN-29a), y solo si el objeto no está en sus manos.
+        """
+        if user_id != self.owner_id or self.holder_id == self.owner_id:
+            return None
+        return days_between(self.held_since, now)
 
     def actions_for(self, user_id: UUID) -> tuple[ItemAction, ...]:
         """Lo que `user_id` puede hacer ahora, para que la interfaz no repita las reglas.

@@ -17,7 +17,7 @@ from prestamos.domain.sessions import SESSION_DURATION
 from prestamos.domain.transfers import Transfer
 from prestamos.domain.users import User, UsernameTakenError
 from prestamos.ports.clock import Clock
-from prestamos.ports.custody import CustodyRepository
+from prestamos.ports.custody import CustodyEntry, CustodyRepository
 from prestamos.ports.groups import GroupRepository, GroupSummary, ItemsInPlay, MemberView
 from prestamos.ports.invitations import InvitationRepository, PendingInvitation
 from prestamos.ports.items import CategoryRepository, ItemRepository, ItemView
@@ -265,8 +265,12 @@ class InMemoryItemRepository:
         item = self.db.items.get(item_id)
         if item is None or item_id in self.db.deleted_items:
             return None
+        events = [event for event in self.db.custody if event.item_id == item.id]
         return replace(
-            item, holder_id=self.db.holder_of(item), returning=self.db.is_returning(item)
+            item,
+            holder_id=self.db.holder_of(item),
+            returning=self.db.is_returning(item),
+            last_handover_at=events[-1].occurred_at if events else None,
         )
 
     def _sorted_views(self, matches: Callable[[Item], bool]) -> list[ItemView]:
@@ -341,6 +345,15 @@ class InMemoryCustodyRepository:
 
     async def add(self, event: CustodyEvent) -> None:
         self.db.custody.append(event)
+
+    async def list_for_item(self, item_id: UUID) -> list[CustodyEntry]:
+        users = self.db.users
+        return [
+            CustodyEntry(event=event, to_username=users[event.to_user_id].username)
+            # El mismo orden que la base, aunque los eventos se hayan cargado desordenados.
+            for event in sorted(self.db.custody, key=lambda e: (e.occurred_at, e.id))
+            if event.item_id == item_id
+        ]
 
 
 class FakeItemsInPlay:
@@ -466,8 +479,8 @@ async def add_item(  # noqa: PLR0913 -- helper de tests: cada dato tiene su valo
     return item
 
 
-def lend_item(db: InMemoryDatabase, item: Item, holder: User) -> Item:
-    """Deja el objeto prestado a `holder`, con su evento en la cadena de custodia."""
+def lend_item(db: InMemoryDatabase, item: Item, holder: User, at: datetime = NOW) -> Item:
+    """Deja el objeto prestado a `holder`, con su evento en la cadena de custodia en `at`."""
     db.custody.append(
         CustodyEvent(
             id=uuid7(),
@@ -475,7 +488,7 @@ def lend_item(db: InMemoryDatabase, item: Item, holder: User) -> Item:
             transfer_id=uuid7(),
             from_user_id=db.holder_of(item),
             to_user_id=holder.id,
-            occurred_at=NOW,
+            occurred_at=at,
         )
     )
     lent = replace(item, holder_id=holder.id, state=ItemState.LENT)

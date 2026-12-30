@@ -96,10 +96,17 @@ async def set_state(engine: AsyncEngine, item_id: UUID, state: ItemState) -> Non
         )
 
 
-async def lend(engine: AsyncEngine, item_id: UUID, owner: Person, holder: Person) -> None:
+async def lend(
+    engine: AsyncEngine,
+    item_id: UUID,
+    owner: Person,
+    holder: Person,
+    at: datetime | None = None,
+) -> None:
     """Deja el objeto prestado a `holder` directo en la base, con su pedido completado y su
-    evento en la cadena de custodia, como si se hubiera recorrido el préstamo entero."""
-    now = datetime.now(UTC)
+    evento en la cadena de custodia en `at` (ahora, si no se indica), como si se hubiera
+    recorrido el préstamo entero."""
+    now = at or datetime.now(UTC)
     transfer_id = uuid7()
     async with AsyncSession(engine) as session, session.begin():
         session.add(

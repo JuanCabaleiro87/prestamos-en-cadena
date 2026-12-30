@@ -37,6 +37,9 @@ export const MY_ITEMS_QUERY_KEY = ['items'] as const;
 /** Clave del detalle de un objeto. */
 export const itemQueryKey = (itemId: string) => ['items', itemId] as const;
 
+/** Clave de la cadena de un objeto: cuelga de la del objeto, así se refresca con él. */
+export const custodyQueryKey = (itemId: string) => [...itemQueryKey(itemId), 'custody'] as const;
+
 /** Clave de los objetos de un grupo: cuelga de la del grupo, así se refresca con él. */
 export const groupItemsQueryKey = (groupId: string) =>
   [...groupQueryKey(groupId), 'items'] as const;
@@ -59,4 +62,30 @@ type Holding = {
 /** "Lo tiene mati" cuando el objeto no está con su dueño (RN-16); si no, nada. */
 export function holderText(item: Holding) {
   return item.holder.id === item.owner.id ? null : `Lo tiene ${item.holder.username}`;
+}
+
+/** Desde cuántos días un objeto prestado empieza a dar que pensar. */
+const ADOPTION_DAYS = 60;
+
+type Held = {
+  name: string;
+  holder: { username: string };
+  held_days?: number | null;
+};
+
+/** El contador de RN-29, con humor: "mati lleva 47 días con tu Taladro". La API manda
+ * `held_days` solo al dueño y solo si el objeto no está en sus manos; si no, nada. */
+export function heldText(item: Held) {
+  const days = item.held_days;
+  if (days === null || days === undefined) return null;
+  const who = item.holder.username;
+  if (days === 0) return `${who} lo tiene desde hoy`;
+  const text = `${who} lleva ${days} ${days === 1 ? 'día' : 'días'} con tu ${item.name}`;
+  return days >= ADOPTION_DAYS ? `${text}. ¿Lo estará cuidando o ya lo adoptó?` : text;
+}
+
+/** Dónde está el objeto, para mostrarlo junto a él: el contador si lo ve el dueño, si no
+ * quién lo tiene (o nada, si está con su dueño). */
+export function whereText(item: Holding & Held) {
+  return heldText(item) ?? holderText(item);
 }

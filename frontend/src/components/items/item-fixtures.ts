@@ -32,6 +32,7 @@ export function anItem(overrides: Partial<ItemResponse> = {}): ItemResponse {
     created_at: '2026-12-28T10:00:00Z',
     reclaimed: false,
     actions: [],
+    held_days: null,
     ...overrides,
   };
 }

@@ -26,6 +26,9 @@ function scenario(me: { id: string; username: string }, item: ItemResponse = anI
     http.get('/api/auth/me', () => HttpResponse.json(me)),
     http.get(ITEM_URL, () => HttpResponse.json(item)),
     http.get('/api/categories', () => HttpResponse.json(CATEGORIES)),
+    http.get(`${ITEM_URL}/custody`, () =>
+      HttpResponse.json([{ holder: LUCIA, since: '2026-12-28T10:00:00Z', until: null, days: 1 }]),
+    ),
     http.get('/api/groups', () =>
       HttpResponse.json(
         [WORKSHOP, LIBRARY].map((group) => ({
@@ -320,6 +323,21 @@ describe('ItemPage', () => {
 
     await vi.waitFor(() => expect(navigation.router.push).toHaveBeenCalledWith('/objetos'));
     expect(deleted).toHaveBeenCalledOnce();
+  });
+
+  it('al dueño le muestra el historial', async () => {
+    scenario(LUCIA);
+    renderWithProviders(<ItemPage itemId={ITEM_ID} />);
+
+    expect(await screen.findByRole('heading', { name: 'Historial' })).toBeInTheDocument();
+  });
+
+  it('a un miembro no le muestra el historial', async () => {
+    scenario(MATI, anItem({ state: 'lent', holder: MATI }));
+    renderWithProviders(<ItemPage itemId={ITEM_ID} />);
+
+    await screen.findByRole('heading', { name: 'Taladro' });
+    expect(screen.queryByRole('heading', { name: 'Historial' })).not.toBeInTheDocument();
   });
 
   it('a un miembro del grupo le muestra el detalle y el dueño, sin acciones', async () => {
